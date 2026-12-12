@@ -1,0 +1,117 @@
+# 의존성 취약점 검사 (osv-scanner) — 표준 워크플로
+#
+# 근거: https://github.com/jjoljjol/jjoljjol-agent-cowork/blob/main/ORCHESTRATION.md §9
+# 기준 구현: jjoljjol/ip-bucketlist `.github/workflows/osv-scanner.yml`
+#
+# · 대상은 `app/pubspec.lock` 하나. osv-scanner v2 는 Dart 의 `pubspec.lock`·
+#   `package_config.json` 을 직접 읽는다(변환·SBOM 불필요).
+#   `pubspec.yaml` 의 `^1.2.3` 은 범위라 실제 설치 버전을 모른다. 잠금 파일이 정확하다.
+# · 정책: high·critical 중 기준선(`.github/osv-baseline.txt`)에 없는 것만 실패.
+#   moderate·low·unknown 은 경고만 남기고 통과시킨다.
+# · 바이너리는 릴리스에서 받고 SHA256SUMS 로 검증한다(액션 마켓 의존 없음).
+# · 주 1회 정기 실행: 코드가 그대로여도 새 취약점 공개는 잡아야 한다.
+
+name: osv-scanner
+
+on:
+  pull_request:
+    paths:
+      - 'app/pubspec.lock'
+      - 'app/pubspec.yaml'
+      - '.github/workflows/osv-scanner.yml'
+      - '.github/osv-baseline.txt'
+      - '.github/scripts/security_gate.py'
+  push:
+    branches: [main]
+    paths:
+      - 'app/pubspec.lock'
+      - 'app/pubspec.yaml'
+      - '.github/workflows/osv-scanner.yml'
+      - '.github/osv-baseline.txt'
+  schedule:
+    - cron: '0 15 * * 1'   # 월 00:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osv-scanner-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OSV_SCANNER_VERSION: v2.7.1
+  LOCKFILE: app/pubspec.lock
+  RESULT: osv-results.json
+  BASELINE: .github/osv-baseline.txt
+
+jobs:
+  scan:
+    name: osv-scanner (Dart)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 대상 lockfile 확인
+        id: probe
+        run: |
+          if [ -f "$LOCKFILE" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$LOCKFILE 이 없어 osv-scanner 를 건너뜁니다."
+          fi
+
+      - name: osv-scanner 설치 (릴리스 바이너리 + 체크섬 검증)
+        if: steps.probe.outputs.exists == 'true'
+        run: |
+          base="https://github.com/google/osv-scanner/releases/download/${OSV_SCANNER_VERSION}"
+          curl -sSfL -o osv-scanner_SHA256SUMS "${base}/osv-scanner_SHA256SUMS"
+          curl -sSfL -o osv-scanner_linux_amd64 "${base}/osv-scanner_linux_amd64"
+          grep -E '  osv-scanner_linux_amd64$' osv-scanner_SHA256SUMS | sha256sum -c -
+          mv osv-scanner_linux_amd64 osv-scanner
+          chmod +x osv-scanner
+          ./osv-scanner --version
+
+      - name: 취약점 스캔
+        if: steps.probe.outputs.exists == 'true'
+        run: |
+          set +e
+          ./osv-scanner scan source \
+            --lockfile "$LOCKFILE" \
+            --format json \
+            --output-file "$RESULT" \
+            --verbosity error
+          code=$?
+          set -e
+          # 0 = 취약점 없음, 1 = 취약점 있음(정상 경로), 그 외 = 실행 오류(잠금 파일 못 읽음 등)
+          echo "osv-scanner exit=${code}"
+          if [ "$code" -gt 1 ]; then
+            echo "::error::osv-scanner 실행 오류 (exit ${code}) — 스캔 결과를 믿을 수 없습니다."
+            exit 1
+          fi
+          if [ ! -s "$RESULT" ]; then
+            echo "::error::osv-scanner 결과 파일이 없습니다."
+            exit 1
+          fi
+
+      - name: 요약·게이트 판정
+        if: steps.probe.outputs.exists == 'true'
+        run: |
+          python3 .github/scripts/security_gate.py osv \
+            --input "$RESULT" \
+            --baseline "$BASELINE" \
+            --target "$LOCKFILE" \
+            --enforce \
+            >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 결과 보관 (인계서용)
+        if: always() && steps.probe.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: osv-scanner-report
+          path: ${{ env.RESULT }}
+          if-no-files-found: ignore
+          retention-days: 7
