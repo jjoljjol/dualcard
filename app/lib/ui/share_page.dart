@@ -158,7 +158,7 @@ class _QrTab extends StatelessWidget {
           tone: NoticeTone.warn,
           text:
               '링크를 받은 사람은 영원히 봅니다. 링크를 회수할 수 없습니다.\n'
-              '전화번호나 소속이 바뀌면 새 링크를 만들어 다시 공유하세요. 옅 링크는 옅 정보를 계속 보여줍니다.',
+              '전화번호나 소속이 바뀌면 새 링크를 만들어 다시 공유하세요. 옛 링크는 옛 정보를 계속 보여줍니다.',
         ),
         const SizedBox(height: 12),
         const NoticeBox(
