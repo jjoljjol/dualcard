@@ -15,7 +15,7 @@ QR 링크와 이메일 서명 HTML로 명함을 전달한다.
 | 명함 여러 장 CRUD (이름·소속·직함·전화·이메일·링크·한 줄 소개) | `lib/ui/library_page.dart`, `lib/ui/edit_page.dart` |
 | QR 링크 (`c.html#<압축 프로필>`, 300바이트 예산, 오류정정 M) | `lib/ui/share_page.dart`, `lib/core/profile_codec.dart` |
 | 이메일 서명 HTML 복사 (4,500바이트 예산) + 텍스트 서명 | `lib/ui/share_page.dart`, `lib/core/signature_builder.dart` |
-| `.vcf` 텍스트 복사 (vCard 3.0 + CRLF + N 필드) | `lib/core/vcard_builder.dart` |
+| 연락처 `.vcf` 파일 공유 시트(`share_plus`) + 텍스트 복사 (vCard 3.0 + CRLF + N 필드) | `lib/ui/share_page.dart`, `lib/core/vcard_builder.dart` |
 | JSON 수동 내보내기/가져오기 (서버 동기화 없음) | `lib/ui/backup_page.dart`, `lib/core/backup.dart` |
 | 기기 저장(localStorage와 같은 키·같은 모양) | `lib/data/profile_store.dart` |
 
@@ -45,6 +45,7 @@ CI(`.github/workflows/flutter-ci.yml`)는 이 폴더를 `WORKING_DIR`로 잡고
 ## 미결·미검증
 
 - 서식 복사(`text/html`+`text/plain` 동시 기록)는 앱에서 안 된다. 웹 편집기에서만 된다. Android `ClipData.newHtmlText` 서식 복사는 실기기에서 Gmail·네이버·Outlook 붙여넣기 깨짐이 확인되면 마이너 업데이트에서 실험.
-- `.vcf`는 파일로 내려받지 않고 텍스트 복사만 제공한다. 공유 시트·파일 저장은 다음 단계.
+- 실기기 공유 시트(카카오톡·주소록·메일 앱으로 `.vcf` 전달)는 아직 확인하지 않았다. 받는 앱이 없거나 공유가 실패하면 연락처 내용 + 웹카드 링크를 복사하는 폴백을 탄다.
+- `share_plus` 는 11.x 로 고정한다. 12.x 이상은 Android Gradle Plugin 8.12.1 이상을 요구하는데 이 프로젝트는 8.11.1 이다(Gradle/AGP 올리기는 별도 작업).
 - 실기기에서 QR 스캔, 메일 서비스별 서명 붙여넣기, 주소록 저장은 아직 확인하지 않았다.
 - NFC 태그는 v0 범위 밖이다.
