@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DualCard 웹 명함</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="DualCard로 만든 웹 명함입니다.">
+<!-- OG 미리보기는 공용 카드로 고정한다. 프로필은 URL 프래그먼트(#)에만 있어 서버·크롤러에 전달되지 않는다. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="DualCard 웹 명함">
+<meta property="og:description" content="DualCard로 만든 웹 명함입니다. 링크를 열어 연락처를 저장하세요.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="DualCard 웹 명함">
+<meta name="twitter:description" content="DualCard로 만든 웹 명함입니다. 링크를 열어 연락처를 저장하세요.">
+<style>
+  :root{--ink:#17202b;--muted:#5b6b7c;--line:#d9e1ea;--accent:#2563eb;--bg:#eef2f7}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink)}
+  main{max-width:440px;margin:0 auto;padding:22px 16px 36px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 24px;box-shadow:0 10px 30px rgba(23,32,43,.07)}
+  .logo{max-width:160px;max-height:56px;display:block;margin-bottom:16px}
+  h1{margin:0;font-size:28px;letter-spacing:-.02em;line-height:1.2}
+  .english{font-size:15px;color:var(--muted);margin-top:3px}
+  .role{font-size:15px;color:#334155;margin-top:8px;line-height:1.5}
+  .intro{font-size:14px;color:var(--muted);line-height:1.65;margin-top:12px}
+  .contacts{margin-top:20px;border-top:1px solid var(--line)}
+  .contacts a{display:flex;justify-content:space-between;gap:14px;padding:13px 2px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;word-break:break-all}
+  .contacts a span:first-child{color:var(--muted);flex:0 0 auto}
+  .contacts a span:last-child{color:var(--accent);text-align:right}
+  button{width:100%;font:inherit;font-size:15px;font-weight:700;border:0;border-radius:12px;background:var(--accent);color:#fff;padding:15px;margin-top:22px;cursor:pointer}
+  button:active{background:#1d4ed8}
+  .fallback{font-size:12.5px;color:var(--muted);line-height:1.65;text-align:center;margin:14px 4px 0}
+  .status{font-size:13px;text-align:center;margin:10px 0 0;color:var(--muted);min-height:18px}
+  .empty{text-align:center;color:var(--muted);line-height:1.7;padding:18px 0}
+  footer{text-align:center;color:#8a99aa;font-size:12px;margin-top:18px;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+  <article class="card" id="card" aria-live="polite">
+    <div class="empty" id="loading">명함을 불러오는 중…</div>
+  </article>
+  <footer>DualCard 웹 명함 · 이 명함 정보는 링크 안에만 담겨 있고 서버에 저장되지 않습니다.</footer>
+</main>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- core (index.html과 같은 규칙: 짧은 키 JSON + UTF-8 + base64url) ---------- */
+function clean(v){ return String(v == null ? '' : v).trim(); }
+function safeUrl(v){
+  var u = clean(v);
+  if(!u) return '';
+  if(/^https?:\/\//i.test(u)) return u;
+  if(/^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(u)) return 'https://' + u;
+  return '';
+}
+function displayUrl(u){ return u.replace(/^https?:\/\//i,'').replace(/\/$/,''); }
+
+var REV_MAP = { n:'name', e:'englishName', o:'org', t:'title', m:'email', p:'phone', w:'website', d:'intro', s:'sns', l:'logoUrl' };
+
+function decodeProfile(fragment){
+  var s = clean(fragment).replace(/^#/,'').replace(/-/g,'+').replace(/_/g,'/');
+  if(!s) throw new Error('empty fragment');
+  while(s.length % 4) s += '=';
+  var bin = atob(s);
+  var bytes = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  var short = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+  var p = {};
+  Object.keys(short).forEach(function(k){ if(REV_MAP[k]) p[REV_MAP[k]] = short[k]; });
+  return p;
+}
+
+function escapeVCard(v){
+  return clean(v).replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+}
+function splitKoreanName(name){
+  var n = clean(name).replace(/\s+/g,'');
+  if(n.length >= 2) return { family: n.charAt(0), given: n.slice(1) };
+  return { family: n, given: '' };
+}
+function buildVCard(p){
+  var parts = splitKoreanName(p.name);
+  var lines = [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    'N:' + escapeVCard(parts.family) + ';' + escapeVCard(parts.given) + ';;;',
+    'FN:' + escapeVCard(p.name)
+  ];
+  if(clean(p.org)) lines.push('ORG:' + escapeVCard(p.org));
+  if(clean(p.title)) lines.push('TITLE:' + escapeVCard(p.title));
+  if(clean(p.email)) lines.push('EMAIL;TYPE=INTERNET:' + escapeVCard(p.email));
+  if(clean(p.phone)) lines.push('TEL;TYPE=CELL:' + escapeVCard(p.phone));
+  if(safeUrl(p.website)) lines.push('URL:' + escapeVCard(safeUrl(p.website)));
+  if(safeUrl(p.sns)) lines.push('URL:' + escapeVCard(safeUrl(p.sns)));
+  if(clean(p.intro)) lines.push('NOTE:' + escapeVCard(p.intro));
+  lines.push('END:VCARD');
+  return lines.join('\r\n') + '\r\n';
+}
+
+if(typeof window !== 'undefined') window.DualCardCard = { decodeProfile: decodeProfile, buildVCard: buildVCard };
+if(typeof document === 'undefined' || !document.getElementById('card')) return;
+
+/* ---------- render (사용자 데이터는 textContent로만 넣는다) ---------- */
+var card = document.getElementById('card');
+
+function el(tag, className, text){
+  var node = document.createElement(tag);
+  if(className) node.className = className;
+  if(text != null) node.textContent = text;
+  return node;
+}
+
+function contactRow(label, value, href){
+  var a = document.createElement('a');
+  a.href = href;
+  a.appendChild(el('span', '', label));
+  a.appendChild(el('span', '', value));
+  return a;
+}
+
+function render(p){
+  card.innerHTML = '';
+  document.title = [clean(p.name), clean(p.org)].filter(Boolean).join(' · ') || 'DualCard 웹 명함';
+
+  var logo = safeUrl(p.logoUrl);
+  if(logo){
+    var img = document.createElement('img');
+    img.className = 'logo';
+    img.src = logo;
+    img.alt = (clean(p.org) || clean(p.name) || '명함') + ' 로고';
+    img.width = 160; img.height = 56;
+    img.addEventListener('error', function(){ img.remove(); });
+    card.appendChild(img);
+  }
+
+  card.appendChild(el('h1', '', clean(p.name) || '이름 없음'));
+  if(clean(p.englishName)) card.appendChild(el('div', 'english', clean(p.englishName)));
+
+  var role = [clean(p.title), clean(p.org)].filter(Boolean).join(' · ');
+  if(role) card.appendChild(el('div', 'role', role));
+  if(clean(p.intro)) card.appendChild(el('p', 'intro', clean(p.intro)));
+
+  var contacts = el('nav', 'contacts');
+  contacts.setAttribute('aria-label', '연락처');
+  if(clean(p.phone)) contacts.appendChild(contactRow('전화', clean(p.phone), 'tel:' + clean(p.phone).replace(/[^+\d]/g,'')));
+  if(clean(p.email)) contacts.appendChild(contactRow('이메일', clean(p.email), 'mailto:' + clean(p.email)));
+  if(safeUrl(p.website)) contacts.appendChild(contactRow('웹사이트', displayUrl(safeUrl(p.website)), safeUrl(p.website)));
+  if(safeUrl(p.sns)) contacts.appendChild(contactRow('SNS', displayUrl(safeUrl(p.sns)), safeUrl(p.sns)));
+  if(contacts.children.length) card.appendChild(contacts);
+
+  var button = el('button', '', '연락처 추가 (.vcf)');
+  button.type = 'button';
+  button.addEventListener('click', function(){
+    var blob = new Blob([buildVCard(p)], { type:'text/vcard;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (clean(p.name) || 'dualcard') + '.vcf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    status.textContent = '연락처 파일을 내려받았어요. 열어서 주소록에 저장하세요.';
+  });
+  card.appendChild(button);
+
+  var status = el('p', 'status', '');
+  status.setAttribute('role', 'status');
+  card.appendChild(status);
+
+  card.appendChild(el('p', 'fallback',
+    '연락처 추가가 안 되면 Safari/Chrome에서 열어주세요. 카카오톡·인스타그램 같은 앱 안 브라우저에서는 파일 저장이 막힐 수 있습니다.'));
+}
+
+function renderError(){
+  card.innerHTML = '';
+  var box = el('div', 'empty');
+  box.appendChild(el('p', '', '명함 정보를 읽을 수 없습니다.'));
+  box.appendChild(el('p', '', '링크가 중간에 잘렸을 수 있어요. 보낸 사람에게 링크를 다시 받아주세요.'));
+  card.appendChild(box);
+  card.appendChild(el('p', 'fallback',
+    '연락처 추가가 안 되면 Safari/Chrome에서 열어주세요.'));
+}
+
+try{
+  render(decodeProfile(window.location.hash));
+}catch(e){
+  renderError();
+}
+})();
+</script>
+</body>
+</html>

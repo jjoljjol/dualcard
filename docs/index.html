@@ -1,13 +1,546 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>DualCard</title>
+<title>DualCard — 멀티 명함 · 이메일 서명</title>
+<meta name="description" content="본캐·부캐 명함을 나눠 관리하고, 이메일 서명 HTML과 공개 웹 명함을 만드는 정적 웹앱">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DualCard 웹 명함">
+<meta property="og:description" content="DualCard로 만든 웹 명함입니다.">
+<style>
+  :root{--ink:#17202b;--muted:#5b6b7c;--line:#d9e1ea;--accent:#2563eb;--accent-dark:#1d4ed8;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--bg:#eef2f7;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#fff;border-bottom:1px solid var(--line)}
+  .wrap{max-width:1120px;margin:0 auto;padding:20px}
+  header .wrap{padding-top:16px;padding-bottom:16px}
+  h1{margin:0;font-size:24px;letter-spacing:-.02em}
+  h1 .sub{display:block;margin-top:4px;font-size:13px;font-weight:400;color:var(--muted)}
+  h2{margin:0 0 14px;font-size:16px}
+  .grid{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+  .profiles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .profile-tab{border:1px solid var(--line);background:#f7fafc;border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer}
+  .profile-tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 5px}
+  label:first-of-type{margin-top:0}
+  input,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
+  input:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--accent)}
+  textarea{resize:vertical;min-height:56px}
+  .hint{font-size:12px;color:var(--muted);line-height:1.55;margin:8px 0 0}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  button{font:inherit;font-size:13px;border-radius:9px;border:1px solid var(--line);background:#fff;padding:9px 13px;cursor:pointer}
+  button:hover{border-color:#aebdd0}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  button.primary:hover{background:var(--accent-dark)}
+  button.danger{color:var(--bad)}
+  .preview{border:1px dashed #b8c6d6;border-radius:10px;padding:16px;background:#fff;overflow-x:auto}
+  .meter{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin:12px 0 6px}
+  .meter strong{font-variant-numeric:tabular-nums}
+  .bar{height:8px;border-radius:99px;background:#e5edf5;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:var(--ok);transition:width .15s}
+  .bar>i.over{background:var(--bad)}
+  .status{font-size:13px;line-height:1.55;margin:10px 0 0;color:var(--muted)}
+  .status.ok{color:var(--ok)} .status.warn{color:var(--warn)} .status.bad{color:var(--bad);font-weight:700}
+  details{margin-top:14px}
+  summary{cursor:pointer;font-size:13px;color:var(--muted)}
+  details textarea{margin-top:8px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;min-height:120px}
+  .linkbox{word-break:break-all;background:#f7fafc;border:1px solid var(--line);border-radius:9px;padding:11px;font-size:12px;line-height:1.6}
+  .qr{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-top:14px}
+  #qrcode{width:196px;height:196px;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:10px}
+  #qrcode img,#qrcode canvas{max-width:100%;height:auto}
+  .notice{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.65}
+  .notice strong{color:#92400e}
+  footer{color:var(--muted);font-size:12px;line-height:1.6;padding-bottom:28px}
+</style>
 </head>
 <body>
-<h1>DualCard</h1>
-<p>스캐폴드 단계입니다. 웹 MVP는 <code>muse/dualcard-web</code> 브랜치에서 작업합니다.</p>
+<header>
+  <div class="wrap">
+    <h1>DualCard<span class="sub">본캐·부캐 명함을 나눠 관리하고, 이메일 서명과 웹 명함을 만듭니다. 프로필은 이 브라우저에만 저장됩니다.</span></h1>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <section class="card" aria-labelledby="edit-title">
+      <h2 id="edit-title">프로필 편집</h2>
+      <div class="profiles" id="profileTabs" role="tablist" aria-label="프로필 목록"></div>
+
+      <label for="f-label">프로필 구분</label>
+      <input id="f-label" data-field="label" placeholder="예: 본캐 (회사), 부캐 (인디)">
+
+      <label for="f-name">이름 *</label>
+      <input id="f-name" data-field="name" autocomplete="name" placeholder="홍길동">
+
+      <label for="f-englishName">영문이름 (선택)</label>
+      <input id="f-englishName" data-field="englishName" placeholder="Gildong Hong">
+
+      <label for="f-org">소속</label>
+      <input id="f-org" data-field="org" autocomplete="organization" placeholder="(주)예시테크">
+
+      <label for="f-title">직함</label>
+      <input id="f-title" data-field="title" autocomplete="organization-title" placeholder="제품팀 리더">
+
+      <label for="f-email">이메일</label>
+      <input id="f-email" data-field="email" type="email" autocomplete="email" placeholder="gildong@example.com">
+
+      <label for="f-phone">전화</label>
+      <input id="f-phone" data-field="phone" type="tel" autocomplete="tel" placeholder="010-0000-0000">
+
+      <label for="f-website">웹사이트</label>
+      <input id="f-website" data-field="website" type="url" placeholder="https://example.com">
+
+      <label for="f-intro">한 줄 소개</label>
+      <textarea id="f-intro" data-field="intro" maxlength="120" placeholder="제품을 만듭니다."></textarea>
+
+      <label for="f-sns">SNS 링크 (선택)</label>
+      <input id="f-sns" data-field="sns" type="url" placeholder="https://example.com/@sample">
+
+      <label for="f-logoUrl">로고 URL (선택)</label>
+      <input id="f-logoUrl" data-field="logoUrl" type="url" placeholder="https://example.com/logo.png">
+      <p class="hint">로고는 누구나 열 수 있는 공개 고정 URL의 이미지여야 합니다. 권장 크기 120×40px. 서명에 이미지를 넣어도 이름·연락처는 텍스트로 남습니다.</p>
+
+      <div class="row">
+        <button type="button" id="addProfile">+ 프로필 추가</button>
+        <button type="button" id="deleteProfile" class="danger">이 프로필 삭제</button>
+      </div>
+      <p class="hint">입력하면 자동 저장됩니다(localStorage). 다른 기기와는 동기화되지 않으니, 옮길 때는 웹카드 링크나 .vcf 파일을 쓰세요.</p>
+    </section>
+
+    <div>
+      <section class="card" aria-labelledby="sig-title">
+        <h2 id="sig-title">이메일 서명</h2>
+        <div class="preview" id="signaturePreview" aria-label="서명 미리보기"></div>
+
+        <div class="meter"><span>서명 HTML 크기 (예산 4,500바이트)</span><strong id="signatureBytes">0 / 4,500 bytes</strong></div>
+        <div class="bar" aria-hidden="true"><i id="signatureBar"></i></div>
+        <p class="status" id="signatureStatus" role="status"></p>
+
+        <div class="row">
+          <button type="button" class="primary" id="copyRich">서식 복사 (Gmail·Outlook)</button>
+          <button type="button" class="primary" id="copyHtml">HTML 코드 복사 (네이버)</button>
+        </div>
+        <p class="hint">Gmail·Outlook은 「서식 복사」 후 서명 설정 칸에 붙여넣으세요. 네이버 메일은 HTML 편집 모드에서 「HTML 코드 복사」한 소스를 붙여넣으세요.</p>
+        <p class="status" id="copyStatus" role="status"></p>
+
+        <details>
+          <summary>생성된 서명 HTML 보기</summary>
+          <textarea id="signatureCode" readonly spellcheck="false"></textarea>
+        </details>
+      </section>
+
+      <section class="card" aria-labelledby="webcard-title">
+        <h2 id="webcard-title">공개 웹 명함 · QR · 연락처 파일</h2>
+        <div class="notice">
+          <strong>링크를 받은 사람은 영원히 봅니다.</strong> 프로필이 링크 자체(URL 프래그먼트)에 들어 있어 서버에 저장되지 않지만, 링크를 회수할 방법도 없습니다.
+          <strong>전화번호가 바뀌면 새 링크를 발급</strong>해서 다시 공유하세요. 옛 링크는 옛 정보를 계속 보여줍니다.
+        </div>
+
+        <label>웹카드 링크</label>
+        <div class="linkbox" id="webcardLink"></div>
+
+        <div class="meter"><span>QR 페이로드 (목표 300바이트 이하, 오류정정 M)</span><strong id="qrBytes">0 / 300 bytes</strong></div>
+        <div class="bar" aria-hidden="true"><i id="qrBar"></i></div>
+        <p class="status" id="qrStatus" role="status"></p>
+
+        <div class="qr">
+          <div id="qrcode" aria-label="웹카드 QR 코드">QR 준비 중…</div>
+          <div>
+            <div class="row" style="margin-top:0">
+              <button type="button" class="primary" id="copyLink">링크 복사</button>
+              <button type="button" id="shareLink">공유하기</button>
+              <button type="button" id="downloadVcard">연락처 파일(.vcf) 다운로드</button>
+              <button type="button" id="shortenProfile" hidden>축약 프로필로 링크 만들기</button>
+            </div>
+            <p class="hint">상대는 앱을 깔지 않아도 됩니다. QR이나 링크를 열면 명함이 보이고, 「연락처 추가」로 주소록에 저장할 수 있습니다.<br>
+            공유 문구 첫 줄은 「이름 · 소속」으로 나갑니다.</p>
+            <p class="status" id="shareStatus" role="status"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    DualCard Track A (정적 웹앱) · 프로필은 브라우저 localStorage에만 저장되고, 웹카드는 URL 프래그먼트(#)에만 담깁니다. 서버 저장은 없습니다.
+  </footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+'use strict';
+
+/* ---------- core (DOM 없이도 검증 가능하게 분리) ---------- */
+var SIGNATURE_BUDGET = 4500;
+var QR_BUDGET = 300;
+
+function clean(v){ return String(v == null ? '' : v).trim(); }
+
+function escapeHtml(v){
+  return clean(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function safeUrl(v){
+  var u = clean(v);
+  if(!u) return '';
+  if(/^https?:\/\//i.test(u)) return u;
+  if(/^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(u)) return 'https://' + u;
+  return '';
+}
+
+function displayUrl(u){ return u.replace(/^https?:\/\//i,'').replace(/\/$/,''); }
+function byteLength(s){ return new TextEncoder().encode(s).length; }
+
+function buildSignature(p){
+  var name = escapeHtml(p.name) || '이름';
+  var english = escapeHtml(p.englishName);
+  var org = escapeHtml(p.org);
+  var title = escapeHtml(p.title);
+  var intro = escapeHtml(p.intro);
+  var email = clean(p.email);
+  var phone = clean(p.phone);
+  var website = safeUrl(p.website);
+  var sns = safeUrl(p.sns);
+  var logo = safeUrl(p.logoUrl);
+  var font = "Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif";
+  var lines = [];
+
+  lines.push('<!--[if mso]><table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:' + font + ';"><![endif]-->');
+  lines.push('<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;font-family:' + font + ';color:#17202b;">');
+  lines.push('<tr>');
+
+  if(logo){
+    lines.push('<td valign="top" style="padding:2px 14px 2px 0;"><img src="' + escapeHtml(logo) + '" width="120" height="40" alt="' + (org || name) + ' 로고" style="display:block;border:0;outline:none;text-decoration:none;"></td>');
+  }
+
+  lines.push('<td valign="top" style="border-left:3px solid #2563eb;padding:2px 0 2px 14px;">');
+  lines.push('<div style="font-size:18px;line-height:24px;font-weight:bold;color:#17202b;">' + name +
+    (english ? ' <span style="font-size:13px;font-weight:normal;color:#5b6b7c;">' + english + '</span>' : '') + '</div>');
+
+  var role = [title, org].filter(Boolean).join(' · ');
+  if(role) lines.push('<div style="font-size:13px;line-height:19px;color:#334155;padding-top:2px;">' + role + '</div>');
+  if(intro) lines.push('<div style="font-size:13px;line-height:19px;color:#5b6b7c;padding-top:4px;">' + intro + '</div>');
+
+  var contacts = [];
+  if(email) contacts.push('<a href="mailto:' + escapeHtml(email) + '" style="color:#2563eb;text-decoration:none;">' + escapeHtml(email) + '</a>');
+  if(phone) contacts.push('<a href="tel:' + escapeHtml(phone.replace(/[^+\d]/g,'')) + '" style="color:#2563eb;text-decoration:none;">' + escapeHtml(phone) + '</a>');
+  if(website) contacts.push('<a href="' + escapeHtml(website) + '" style="color:#2563eb;text-decoration:none;">' + escapeHtml(displayUrl(website)) + '</a>');
+  if(sns) contacts.push('<a href="' + escapeHtml(sns) + '" style="color:#2563eb;text-decoration:none;">SNS</a>');
+  if(contacts.length){
+    lines.push('<div style="font-size:13px;line-height:20px;color:#334155;padding-top:6px;">' + contacts.join(' &nbsp;|&nbsp; ') + '</div>');
+  }
+
+  lines.push('</td></tr></table>');
+  lines.push('<!--[if mso]></td></tr></table><![endif]-->');
+  return lines.join('\n');
+}
+
+function buildPlainSignature(p){
+  var out = [];
+  var nameLine = clean(p.name) + (clean(p.englishName) ? ' (' + clean(p.englishName) + ')' : '');
+  if(nameLine) out.push(nameLine);
+  var role = [clean(p.title), clean(p.org)].filter(Boolean).join(' · ');
+  if(role) out.push(role);
+  if(clean(p.intro)) out.push(clean(p.intro));
+  var contacts = [clean(p.email), clean(p.phone), safeUrl(p.website), safeUrl(p.sns)].filter(Boolean);
+  if(contacts.length) out.push(contacts.join(' | '));
+  return out.join('\n');
+}
+
+function escapeVCard(v){
+  return clean(v).replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+}
+
+function splitKoreanName(name){
+  var n = clean(name).replace(/\s+/g,'');
+  if(n.length >= 2) return { family: n.charAt(0), given: n.slice(1) };
+  return { family: n, given: '' };
+}
+
+function buildVCard(p){
+  var parts = splitKoreanName(p.name);
+  var lines = [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    'N:' + escapeVCard(parts.family) + ';' + escapeVCard(parts.given) + ';;;',
+    'FN:' + escapeVCard(p.name)
+  ];
+  if(clean(p.org)) lines.push('ORG:' + escapeVCard(p.org));
+  if(clean(p.title)) lines.push('TITLE:' + escapeVCard(p.title));
+  if(clean(p.email)) lines.push('EMAIL;TYPE=INTERNET:' + escapeVCard(p.email));
+  if(clean(p.phone)) lines.push('TEL;TYPE=CELL:' + escapeVCard(p.phone));
+  if(safeUrl(p.website)) lines.push('URL:' + escapeVCard(safeUrl(p.website)));
+  if(safeUrl(p.sns)) lines.push('URL:' + escapeVCard(safeUrl(p.sns)));
+  if(clean(p.intro)) lines.push('NOTE:' + escapeVCard(p.intro));
+  lines.push('END:VCARD');
+  return lines.join('\r\n') + '\r\n';
+}
+
+/* 짧은 키 JSON -> UTF-8 -> base64url. 빈 값은 빼서 QR 예산을 지킨다. */
+var KEY_MAP = { name:'n', englishName:'e', org:'o', title:'t', email:'m', phone:'p', website:'w', intro:'d', sns:'s', logoUrl:'l' };
+var REV_MAP = {};
+Object.keys(KEY_MAP).forEach(function(k){ REV_MAP[KEY_MAP[k]] = k; });
+
+function encodeProfile(p, abbreviated){
+  var short = {};
+  Object.keys(KEY_MAP).forEach(function(field){
+    if(abbreviated && ['englishName','intro','sns','logoUrl','website'].indexOf(field) >= 0) return;
+    var v = clean(p[field]);
+    if(v) short[KEY_MAP[field]] = v;
+  });
+  var bytes = new TextEncoder().encode(JSON.stringify(short));
+  var bin = '';
+  bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+
+function decodeProfile(fragment){
+  var s = clean(fragment).replace(/^#/,'').replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length % 4) s += '=';
+  var bin = atob(s);
+  var bytes = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  var short = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+  var p = {};
+  Object.keys(short).forEach(function(k){ if(REV_MAP[k]) p[REV_MAP[k]] = short[k]; });
+  return p;
+}
+
+var core = {
+  SIGNATURE_BUDGET: SIGNATURE_BUDGET, QR_BUDGET: QR_BUDGET,
+  buildSignature: buildSignature, buildPlainSignature: buildPlainSignature,
+  buildVCard: buildVCard, encodeProfile: encodeProfile, decodeProfile: decodeProfile,
+  byteLength: byteLength, splitKoreanName: splitKoreanName
+};
+if(typeof window !== 'undefined') window.DualCardCore = core;
+if(typeof module !== 'undefined' && module.exports) module.exports = core;
+
+/* ---------- UI ---------- */
+if(typeof document === 'undefined' || !document.getElementById('profileTabs')) return;
+
+var STORAGE_KEY = 'dualcard.profiles.v1';
+var SAMPLES = [
+  { id:'sample-main', label:'본캐 (회사)', name:'홍길동', englishName:'', org:'(주)예시테크', title:'제품팀 리더',
+    email:'gildong@example.com', phone:'010-0000-0000', website:'https://example.com', intro:'제품을 만듭니다.', sns:'', logoUrl:'' },
+  { id:'sample-side', label:'부캐 (인디)', name:'이샘플', englishName:'', org:'샘플 스튜디오', title:'메이커',
+    email:'sample@example.com', phone:'010-0000-0001', website:'https://example.org', intro:'작은 앱을 만듭니다.', sns:'', logoUrl:'' }
+];
+
+var state = load();
+var abbreviated = false;
+
+function load(){
+  try{
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      var parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.profiles) && parsed.profiles.length) return parsed;
+    }
+  }catch(e){/* 저장소가 막힌 환경이면 샘플로 시작 */}
+  return { profiles: JSON.parse(JSON.stringify(SAMPLES)), activeId: SAMPLES[0].id };
+}
+function save(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+function active(){
+  return state.profiles.find(function(p){ return p.id === state.activeId; }) || state.profiles[0];
+}
+function $(id){ return document.getElementById(id); }
+
+function renderTabs(){
+  var box = $('profileTabs');
+  box.innerHTML = '';
+  state.profiles.forEach(function(p){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'profile-tab';
+    b.setAttribute('role','tab');
+    b.setAttribute('aria-selected', p.id === state.activeId ? 'true' : 'false');
+    b.textContent = clean(p.label) || clean(p.name) || '프로필';
+    b.addEventListener('click', function(){ state.activeId = p.id; abbreviated = false; save(); renderAll(); });
+    box.appendChild(b);
+  });
+}
+
+function renderFields(){
+  var p = active();
+  document.querySelectorAll('[data-field]').forEach(function(input){
+    input.value = p[input.dataset.field] || '';
+  });
+}
+
+function setMeter(bytesEl, barEl, statusEl, bytes, budget, okText, overText){
+  bytesEl.textContent = bytes.toLocaleString() + ' / ' + budget.toLocaleString() + ' bytes';
+  barEl.style.width = Math.min(100, bytes / budget * 100) + '%';
+  barEl.className = bytes > budget ? 'over' : '';
+  statusEl.textContent = bytes > budget ? overText : okText;
+  statusEl.className = 'status ' + (bytes > budget ? 'bad' : 'ok');
+  return bytes <= budget;
+}
+
+function webcardUrl(p){
+  var base = new URL('c.html', window.location.href);
+  base.hash = encodeProfile(p, abbreviated);
+  return base.toString();
+}
+
+function renderOutputs(){
+  var p = active();
+  var signature = buildSignature(p);
+  $('signaturePreview').innerHTML = signature;
+  $('signatureCode').value = signature;
+  setMeter($('signatureBytes'), $('signatureBar'), $('signatureStatus'),
+    byteLength(signature), SIGNATURE_BUDGET,
+    '예산 안입니다. 네이버 메일 서명 제한에도 걸리지 않는 크기예요.',
+    '⚠ 4,500바이트를 넘었습니다. 한 줄 소개를 줄이거나 로고·SNS를 빼보세요. 네이버 메일에서 잘릴 수 있습니다.');
+
+  var url = webcardUrl(p);
+  $('webcardLink').textContent = url;
+  var qrOk = setMeter($('qrBytes'), $('qrBar'), $('qrStatus'),
+    byteLength(url), QR_BUDGET,
+    abbreviated ? '축약 프로필 링크입니다. QR로 찍기 좋은 크기예요.' : 'QR로 찍기 좋은 크기입니다.',
+    '⚠ QR 페이로드가 300바이트를 넘었습니다. 인쇄·현장 스캔이 어려워질 수 있어요. 축약 프로필(소개·SNS·로고·영문이름·웹사이트 제외)을 제안합니다.');
+  $('shortenProfile').hidden = qrOk || abbreviated;
+
+  var box = $('qrcode');
+  box.innerHTML = '';
+  if(typeof QRCode !== 'undefined'){
+    try{
+      new QRCode(box, { text: url, width: 176, height: 176, correctLevel: QRCode.CorrectLevel.M });
+    }catch(e){
+      box.textContent = 'QR을 만들 수 없을 만큼 링크가 깁니다. 축약 프로필을 써보세요.';
+    }
+  }else{
+    box.textContent = 'QR 라이브러리를 불러오지 못했습니다(오프라인?). 링크 복사는 그대로 쓸 수 있어요.';
+  }
+}
+
+function renderAll(){ renderTabs(); renderFields(); renderOutputs(); }
+
+document.querySelectorAll('[data-field]').forEach(function(input){
+  input.addEventListener('input', function(){
+    active()[input.dataset.field] = input.value;
+    abbreviated = false;
+    save(); renderTabs(); renderOutputs();
+  });
+});
+
+$('addProfile').addEventListener('click', function(){
+  var id = 'p-' + Date.now().toString(36);
+  state.profiles.push({ id:id, label:'새 프로필', name:'', englishName:'', org:'', title:'', email:'', phone:'', website:'', intro:'', sns:'', logoUrl:'' });
+  state.activeId = id; abbreviated = false; save(); renderAll();
+  $('f-label').focus(); $('f-label').select();
+});
+
+$('deleteProfile').addEventListener('click', function(){
+  if(state.profiles.length <= 1){ $('copyStatus').textContent = '프로필이 하나뿐이라 삭제할 수 없어요.'; return; }
+  var p = active();
+  if(!window.confirm('「' + (clean(p.label) || clean(p.name) || '프로필') + '」 프로필을 삭제할까요?')) return;
+  state.profiles = state.profiles.filter(function(x){ return x.id !== p.id; });
+  state.activeId = state.profiles[0].id; abbreviated = false; save(); renderAll();
+});
+
+function fallbackCopy(text){
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  var ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){}
+  ta.remove();
+  return ok;
+}
+
+$('copyRich').addEventListener('click', function(){
+  var p = active();
+  var html = buildSignature(p);
+  var plain = buildPlainSignature(p);
+  var done = function(msg){ $('copyStatus').textContent = msg; $('copyStatus').className = 'status ok'; };
+  var fail = function(){
+    /* 서식 복사가 막힌 브라우저: 미리보기 영역을 선택해 복사 */
+    var range = document.createRange();
+    range.selectNodeContents($('signaturePreview'));
+    var sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){}
+    sel.removeAllRanges();
+    if(ok) done('서명을 서식째 복사했어요. Gmail·Outlook 서명 칸에 붙여넣으세요.');
+    else { $('copyStatus').textContent = '자동 복사가 막혔어요. 미리보기를 직접 선택해 복사하거나, HTML 코드를 복사해 주세요.'; $('copyStatus').className = 'status warn'; }
+  };
+  if(navigator.clipboard && window.ClipboardItem){
+    navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([html], { type:'text/html' }),
+      'text/plain': new Blob([plain], { type:'text/plain' })
+    })]).then(function(){ done('서명을 서식째 복사했어요. Gmail·Outlook 서명 칸에 붙여넣으세요.'); }, fail);
+  }else{
+    fail();
+  }
+});
+
+$('copyHtml').addEventListener('click', function(){
+  var html = buildSignature(active());
+  var done = function(){ $('copyStatus').textContent = '서명 HTML 코드를 복사했어요. 네이버 메일 HTML 편집 모드에 붙여넣으세요.'; $('copyStatus').className = 'status ok'; };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(html).then(done, function(){ if(fallbackCopy(html)) done(); });
+  }else if(fallbackCopy(html)){
+    done();
+  }else{
+    $('signatureCode').focus(); $('signatureCode').select();
+    $('copyStatus').textContent = '자동 복사가 막혔어요. 아래 HTML을 직접 복사해 주세요.';
+    $('copyStatus').className = 'status warn';
+  }
+});
+
+$('copyLink').addEventListener('click', function(){
+  var url = webcardUrl(active());
+  var done = function(){ $('shareStatus').textContent = '웹카드 링크를 복사했어요.'; $('shareStatus').className = 'status ok'; };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done, function(){ if(fallbackCopy(url)) done(); });
+  }else if(fallbackCopy(url)){
+    done();
+  }
+});
+
+$('shareLink').addEventListener('click', function(){
+  var p = active();
+  var url = webcardUrl(p);
+  var firstLine = [clean(p.name), clean(p.org)].filter(Boolean).join(' · ');
+  var text = firstLine + '\n' + url;
+  if(navigator.share){
+    navigator.share({ title: firstLine || 'DualCard 웹 명함', text: firstLine, url: url }).catch(function(){});
+  }else if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){
+      $('shareStatus').textContent = '공유 문구(첫 줄: 이름 · 소속)와 링크를 복사했어요.';
+      $('shareStatus').className = 'status ok';
+    });
+  }else if(fallbackCopy(text)){
+    $('shareStatus').textContent = '공유 문구와 링크를 복사했어요.';
+    $('shareStatus').className = 'status ok';
+  }
+});
+
+$('downloadVcard').addEventListener('click', function(){
+  var p = active();
+  var blob = new Blob([buildVCard(p)], { type:'text/vcard;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (clean(p.name) || 'dualcard') + '.vcf';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+});
+
+$('shortenProfile').addEventListener('click', function(){
+  abbreviated = true;
+  renderOutputs();
+  $('qrStatus').textContent = '축약 프로필로 바꿨어요. 소개·SNS·로고·영문이름·웹사이트는 빠지고, 이름·소속·직함·이메일·전화만 담깁니다.';
+  $('qrStatus').className = 'status warn';
+});
+
+renderAll();
+})();
+</script>
 </body>
 </html>
