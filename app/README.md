@@ -6,7 +6,7 @@ QR 링크와 이메일 서명 HTML로 명함을 전달한다.
 - 스펙(정본): [`../spec/webcard-spec.md`](../spec/webcard-spec.md), [`../spec/signature-spec.md`](../spec/signature-spec.md)
 - 웹카드 페이지: `https://jjoljjol.github.io/dualcard/c.html#<압축 프로필>`
 - 생성 명령: `flutter create --org app.dualcard --project-name dualcard --platforms android .`
-  (결과 applicationId는 `app.dualcard.dualcard`. 앱 ID 확정은 미결 — 아래 참조)
+  (생성 결과는 `app.dualcard.dualcard` 이고, applicationId·namespace를 `app.dualcard` 로 정리했다.)
 
 ## v0 기능
 
@@ -44,8 +44,7 @@ CI(`.github/workflows/flutter-ci.yml`)는 이 폴더를 `WORKING_DIR`로 잡고
 
 ## 미결·미검증
 
-- applicationId `app.dualcard.dualcard` — Play 등록 전에 확정 필요(제안값 `app.dualcard`).
-- 서식 복사(`text/html`+`text/plain` 동시 기록)는 앱에서 안 된다. 웹 편집기에서만 된다.
+- 서식 복사(`text/html`+`text/plain` 동시 기록)는 앱에서 안 된다. 웹 편집기에서만 된다. Android `ClipData.newHtmlText` 서식 복사는 실기기에서 Gmail·네이버·Outlook 붙여넣기 깨짐이 확인되면 마이너 업데이트에서 실험.
 - `.vcf`는 파일로 내려받지 않고 텍스트 복사만 제공한다. 공유 시트·파일 저장은 다음 단계.
 - 실기기에서 QR 스캔, 메일 서비스별 서명 붙여넣기, 주소록 저장은 아직 확인하지 않았다.
 - NFC 태그는 v0 범위 밖이다.

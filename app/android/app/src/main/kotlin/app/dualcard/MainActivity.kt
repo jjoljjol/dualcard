@@ -1,4 +1,4 @@
-package app.dualcard.dualcard
+package app.dualcard
 
 import io.flutter.embedding.android.FlutterActivity
 

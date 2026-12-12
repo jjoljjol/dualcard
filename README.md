@@ -23,7 +23,9 @@
 
 ## 상태
 
-스캐폴드 단계. 앱 ID 제안값 `app.dualcard` (미확정), 제품명·도메인 미확정.
+- applicationId `app.dualcard` — 확정(2026-12-12). Play 등록 전이므로 변경 가능한 마지막 시점이었다.
+- 웹카드 주소 `https://jjoljjol.github.io/dualcard/c.html` — 확정(종봉님).
+- 제품명(정식 명칭)은 미확정.
 
 ## 금지
 
