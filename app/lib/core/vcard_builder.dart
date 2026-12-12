@@ -57,7 +57,20 @@ String buildVCard(CardProfile profile) {
 }
 
 /// 내려받을 파일 이름. 주소록 앱은 확장자로 형식을 알아본다.
+///
+/// Android 공유 시트는 이 값을 파일 이름으로 쓴다. 그래서 경로 구분자·제어문자·
+/// 윈도우 금지 문자를 지우고, 남는 것이 없으면 `dualcard.vcf` 로 대체한다.
 String vCardFileName(CardProfile profile) {
-  final base = profile.name.isNotEmpty ? profile.name : 'dualcard';
-  return '${base.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')}.vcf';
+  final cleaned = profile.name
+      // 제어문자와 줄바꿈
+      .replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '')
+      // 경로 구분자와 윈도우 금지 문자
+      .replaceAll(RegExp(r'[\\/:*?"<>|]'), '')
+      // 숨김 파일·상위 경로처럼 보이는 앞쪽 점
+      .replaceAll(RegExp(r'^\.+'), '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  final base = cleaned.isEmpty ? 'dualcard' : cleaned;
+  final capped = base.length > 64 ? base.substring(0, 64) : base;
+  return '$capped.vcf';
 }

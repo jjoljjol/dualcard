@@ -36,6 +36,10 @@ dependencies:
   cupertino_icons: ^1.0.8
   qr_flutter: ^4.1.0
   shared_preferences: ^2.5.5
+  # 연락처(.vcf) 파일을 Android 공유 시트로 보낸다.
+  # 12.x 이상은 Android Gradle Plugin 8.12.1 이상을 요구한다. 이 프로젝트는 8.11.1 이라
+  # 11.x 로 고정한다. Gradle/AGP 올리기는 별도 작업이다.
+  share_plus: ^11.1.0
 
 dev_dependencies:
   flutter_test:

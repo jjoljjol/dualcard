@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../core/card_profile.dart';
 import '../core/profile_codec.dart';
@@ -34,6 +37,47 @@ class _SharePageState extends State<SharePage> {
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// 공유 시트를 열지 못했을 때 쓰는 대체 문구: 연락처 내용 + 웹 명함 링크.
+  String get _shareFallbackText => '${buildVCard(profile)}\n$_url';
+
+  /// `.vcf` 파일을 만들어 Android 공유 시트로 보낸다.
+  ///
+  /// 받는 앱이 없거나 공유가 실패하면 텍스트와 웹 명함 링크를 클립보드에 넣는다.
+  /// 실패해도 예외를 밖으로 던지지 않는다.
+  Future<void> _shareVCard() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final fileName = vCardFileName(profile);
+    var shared = false;
+    try {
+      final result = await SharePlus.instance.share(
+        ShareParams(
+          files: <XFile>[
+            XFile.fromData(
+              utf8.encode(buildVCard(profile)),
+              mimeType: 'text/x-vcard',
+              name: fileName,
+            ),
+          ],
+          fileNameOverrides: <String>[fileName],
+          subject: fileName,
+        ),
+      );
+      shared = result.status != ShareResultStatus.unavailable;
+    } catch (_) {
+      shared = false;
+    }
+    if (shared) return;
+
+    await Clipboard.setData(ClipboardData(text: _shareFallbackText));
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text(
+          '공유 시트를 열 수 없어 연락처 내용과 웹 명함 링크를 복사했습니다. 붙여넣어 보내세요.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -61,6 +105,7 @@ class _SharePageState extends State<SharePage> {
                 '${<String>[profile.name, profile.org].where((String v) => v.isNotEmpty).join(' · ')}\n$_url',
                 '공유 문구(첫 줄: 이름 · 소속)와 링크를 복사했습니다.',
               ),
+              onShareVCard: _shareVCard,
               onCopyVCard: () =>
                   _copy(buildVCard(profile), '연락처(.vcf) 내용을 복사했습니다.'),
             ),
@@ -86,6 +131,7 @@ class _QrTab extends StatelessWidget {
     required this.onToggleAbbreviated,
     required this.onCopyLink,
     required this.onCopyShareText,
+    required this.onShareVCard,
     required this.onCopyVCard,
   });
 
@@ -95,6 +141,7 @@ class _QrTab extends StatelessWidget {
   final VoidCallback onToggleAbbreviated;
   final VoidCallback onCopyLink;
   final VoidCallback onCopyShareText;
+  final VoidCallback onShareVCard;
   final VoidCallback onCopyVCard;
 
   @override
@@ -201,16 +248,22 @@ class _QrTab extends StatelessWidget {
               icon: const Icon(Icons.chat_bubble_outline),
               label: const Text('공유 문구 복사'),
             ),
+            FilledButton.icon(
+              onPressed: onShareVCard,
+              icon: const Icon(Icons.contact_page_outlined),
+              label: const Text('연락처 파일 공유(.vcf)'),
+            ),
             OutlinedButton.icon(
               onPressed: onCopyVCard,
-              icon: const Icon(Icons.contact_page_outlined),
-              label: const Text('연락처(.vcf) 복사'),
+              icon: const Icon(Icons.content_copy),
+              label: const Text('연락처 텍스트 복사'),
             ),
           ],
         ),
         const SizedBox(height: 12),
         Text(
           '상대는 앱을 설치하지 않아도 됩니다. 링크를 열면 웹 명함이 보이고, 「연락처 추가」로 주소록에 저장할 수 있습니다.\n'
+          '「연락처 파일 공유(.vcf)」는 연락처 파일을 공유 시트로 보냅니다. 받는 앱이 없으면 연락처 내용과 링크를 복사합니다.\n'
           '공유 문구 첫 줄은 「이름 · 소속」으로 나갑니다.',
           style: theme.textTheme.bodySmall,
         ),
