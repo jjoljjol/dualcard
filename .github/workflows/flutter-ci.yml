@@ -1,0 +1,96 @@
+# Flutter 검증 (analyze + test) — 표준 워크플로
+#
+# 사용법: 스포크 레포의 .github/workflows/flutter-ci.yml 로 복사한다.
+# 근거: https://github.com/jjoljjol/jjoljjol-agent-cowork/blob/main/ORCHESTRATION.md §9
+#
+# 이 워크플로는 '빌드'하지 않는다. 릴리스 빌드(bundleRelease)는 키스토어가 필요하므로
+# 노트북의 Buffy(→Freebuff)에서만 한다. CI는 "코드가 성립하는가"만 본다.
+# google-services.json 은 CI에 올리지 않는다. analyze/test 는 이 파일 없이 돌아야 한다.
+#
+# dualcard 적용 시 수정(허브 템플릿과 다른 점 2개):
+#   1) `on` 에 paths 필터를 넣어 app/** 가 안 바뀐 PR(예: 웹 docs/** PR)은 이 워크플로가
+#      돌지 않게 했다.
+#   2) 워크플로 파일 자체를 바꾸는 PR/머지 커밋은 paths 필터에 걸려 실행되므로,
+#      app/pubspec.yaml 이 없으면 analyze/test 를 skip 한다(빨간불 방지).
+
+name: flutter-ci
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - '.github/workflows/flutter-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/flutter-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_CHANNEL: stable
+  WORKING_DIR: app
+
+jobs:
+  analyze-test:
+    name: analyze + test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: ${{ env.WORKING_DIR }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Flutter 프로젝트 존재 확인
+        id: probe
+        run: |
+          if [ -f pubspec.yaml ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::app/pubspec.yaml 이 없어 analyze/test 를 건너뜁니다."
+          fi
+
+      - name: Flutter 설치
+        if: steps.probe.outputs.exists == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: 버전 기록 (인계서용)
+        if: steps.probe.outputs.exists == 'true'
+        run: |
+          flutter --version
+          dart --version
+
+      - name: 패키지 설치
+        if: steps.probe.outputs.exists == 'true'
+        run: flutter pub get
+
+      - name: 정적 분석
+        if: steps.probe.outputs.exists == 'true'
+        run: flutter analyze --no-fatal-infos
+
+      - name: 테스트
+        if: steps.probe.outputs.exists == 'true'
+        run: flutter test --reporter expanded
+
+      - name: 테스트 결과 보관 (실패 시 확인용)
+        if: always() && steps.probe.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-test-report
+          path: |
+            ${{ env.WORKING_DIR }}/test-results/**
+          if-no-files-found: ignore
+          retention-days: 7
