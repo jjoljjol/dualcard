@@ -1,0 +1,74 @@
+# Flutter 검증 (analyze + test) — 표준 워크플로
+#
+# 사용법: 스폯크 레포의 .github/workflows/flutter-ci.yml 로 복사한다.
+#   cp templates/ci/flutter-ci.yml ../<repo>/.github/workflows/flutter-ci.yml
+# 근약: https://github.com/jjoljjol/jjoljjol-agent-cowork/blob/main/ORCHESTRATION.md §9
+#
+# · 이 워크플로는 '빌드'하지 않는다. 릴리스 빌드(bundleRelease)는 키실톤어가 필요하므로
+#   노트북의 Buffy(→Freebuff)에서만 한다. CI는 "코드가 성립하는가"만 본다.
+# · google-services.json 은 CI에 올리지 않는다. analyze/test 는 이 파일 없이 돌아야 한다.
+#   (Flutter 프로젝트에 google-services 플러그인이 붙어 빌드 시점에 요구한다면, 그건
+#    '빌드'를 CI에 넣지 않는 이유와 같은 문제다 — 플러그인 설정을 debug/test 에서 분리한다.)
+#
+# Tailradar · Heart-beat 은 Flutter 프로젝트가 app/ 아래에 있다. working-directory 를 맞춘다.
+
+name: flutter-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_CHANNEL: stable
+  WORKING_DIR: app
+
+jobs:
+  analyze-test:
+    name: analyze + test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: ${{ env.WORKING_DIR }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Flutter 설치
+        uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          cache: true
+
+      - name: 버전 기록 (인계서용)
+        run: |
+          flutter --version
+          dart --version
+
+      - name: 패키지 설치
+        run: flutter pub get
+
+      - name: 정적 분석
+        run: flutter analyze --no-fatal-infos
+
+      - name: 테스트
+        run: flutter test --reporter expanded
+
+      - name: 테스트 결과 보관 (실패 시 확인용)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-test-report
+          path: |
+            ${{ env.WORKING_DIR }}/test-results/**
+          if-no-files-found: ignore
+          retention-days: 7
