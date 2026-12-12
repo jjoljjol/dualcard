@@ -1,0 +1,335 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+import '../core/card_profile.dart';
+import '../core/profile_codec.dart';
+import '../core/signature_builder.dart';
+import '../core/vcard_builder.dart';
+import 'notice.dart';
+
+/// 공유 화면. QR 링크와 이메일 서명 두 갈래다.
+class SharePage extends StatefulWidget {
+  const SharePage({super.key, required this.profile});
+
+  final CardProfile profile;
+
+  @override
+  State<SharePage> createState() => _SharePageState();
+}
+
+/// QR로 만들 수 있는 최대 페이로드(바이트, 오류정정 M·버전 40 근처의 보수적 값).
+const int _qrMaxPayloadBytes = 2331;
+
+class _SharePageState extends State<SharePage> {
+  bool _abbreviated = false;
+
+  CardProfile get profile => widget.profile;
+
+  String get _url => webcardUrlFor(profile, abbreviated: _abbreviated);
+
+  Future<void> _copy(String text, String message) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: text));
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('공유 · ${profile.displayName}'),
+          bottom: const TabBar(
+            tabs: <Widget>[
+              Tab(text: 'QR 링크'),
+              Tab(text: '이메일 서명'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: <Widget>[
+            _QrTab(
+              url: _url,
+              abbreviated: _abbreviated,
+              profile: profile,
+              onToggleAbbreviated: () =>
+                  setState(() => _abbreviated = !_abbreviated),
+              onCopyLink: () => _copy(_url, '웹카드 링크를 복사했습니다.'),
+              onCopyShareText: () => _copy(
+                '${<String>[profile.name, profile.org].where((String v) => v.isNotEmpty).join(' · ')}\n$_url',
+                '공유 문구(첫 줄: 이름 · 소속)와 링크를 복사했습니다.',
+              ),
+              onCopyVCard: () =>
+                  _copy(buildVCard(profile), '연락처(.vcf) 내용을 복사했습니다.'),
+            ),
+            _SignatureTab(
+              profile: profile,
+              onCopyHtml: () =>
+                  _copy(buildSignatureHtml(profile), '서명 HTML 코드를 복사했습니다.'),
+              onCopyPlain: () =>
+                  _copy(buildPlainSignature(profile), '텍스트 서명을 복사했습니다.'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QrTab extends StatelessWidget {
+  const _QrTab({
+    required this.url,
+    required this.abbreviated,
+    required this.profile,
+    required this.onToggleAbbreviated,
+    required this.onCopyLink,
+    required this.onCopyShareText,
+    required this.onCopyVCard,
+  });
+
+  final String url;
+  final bool abbreviated;
+  final CardProfile profile;
+  final VoidCallback onToggleAbbreviated;
+  final VoidCallback onCopyLink;
+  final VoidCallback onCopyShareText;
+  final VoidCallback onCopyVCard;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bytes = utf8Length(url);
+    final overBudget = bytes > qrBudgetBytes;
+    final tooLongForQr = bytes > _qrMaxPayloadBytes;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      children: <Widget>[
+        const NoticeBox(
+          tone: NoticeTone.warn,
+          text:
+              '링크를 받은 사람은 영원히 봅니다. 링크를 회수할 수 없습니다.\n'
+              '전화번호나 소속이 바뀌면 새 링크를 만들어 다시 공유하세요. 옛 링크는 옛 정보를 계속 보여줍니다.',
+        ),
+        const SizedBox(height: 12),
+        const NoticeBox(
+          tone: NoticeTone.warn,
+          text: 'QR과 NFC 태그는 인쇄한 뒤에는 내용을 바꿀 수 없습니다. 인쇄 전에 링크가 맞는지 확인하세요.',
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: SelectableText(
+            url,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontFamily: 'monospace',
+              height: 1.5,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        ByteMeter(
+          label: 'QR 페이로드 (목표 300바이트 이하, 오류정정 M)',
+          used: bytes,
+          budget: qrBudgetBytes,
+        ),
+        if (overBudget) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            '300바이트를 넘었습니다. 인쇄·현장 스캔이 어려워질 수 있습니다.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.tonal(
+              onPressed: onToggleAbbreviated,
+              child: Text(abbreviated ? '전체 프로필로 되돌리기' : '축약 프로필로 만들기'),
+            ),
+          ),
+          if (abbreviated)
+            Text(
+              '축약 프로필입니다. 소개·SNS·로고·영문이름·웹사이트가 빠지고 이름·소속·직함·이메일·전화만 담깁니다.',
+              style: theme.textTheme.bodySmall,
+            ),
+        ],
+        const SizedBox(height: 20),
+        Center(
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: const Color(0xFFD9E1EA)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: tooLongForQr
+                ? const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      '링크가 너무 길어 QR을 만들 수 없습니다.\n축약 프로필을 쓰거나 링크를 복사해 보내세요.',
+                    ),
+                  )
+                : QrImageView(
+                    data: url,
+                    size: 220,
+                    backgroundColor: Colors.white,
+                    errorCorrectionLevel: QrErrorCorrectLevel.M,
+                    semanticsLabel: '웹 명함 QR 코드',
+                  ),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            FilledButton.icon(
+              onPressed: onCopyLink,
+              icon: const Icon(Icons.link),
+              label: const Text('링크 복사'),
+            ),
+            OutlinedButton.icon(
+              onPressed: onCopyShareText,
+              icon: const Icon(Icons.chat_bubble_outline),
+              label: const Text('공유 문구 복사'),
+            ),
+            OutlinedButton.icon(
+              onPressed: onCopyVCard,
+              icon: const Icon(Icons.contact_page_outlined),
+              label: const Text('연락처(.vcf) 복사'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          '상대는 앱을 설치하지 않아도 됩니다. 링크를 열면 웹 명함이 보이고, 「연락처 추가」로 주소록에 저장할 수 있습니다.\n'
+          '공유 문구 첫 줄은 「이름 · 소속」으로 나갑니다.',
+          style: theme.textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+class _SignatureTab extends StatelessWidget {
+  const _SignatureTab({
+    required this.profile,
+    required this.onCopyHtml,
+    required this.onCopyPlain,
+  });
+
+  final CardProfile profile;
+  final VoidCallback onCopyHtml;
+  final VoidCallback onCopyPlain;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final html = buildSignatureHtml(profile);
+    final bytes = signatureBytes(html);
+    final over = isSignatureOverBudget(html);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      children: <Widget>[
+        NoticeBox(
+          tone: over ? NoticeTone.danger : NoticeTone.info,
+          text: over
+              ? '4,500바이트를 넘었습니다. 한 줄 소개를 줄이거나 로고·SNS를 빼보세요.'
+              : '서명 HTML을 복사해 메일 서명 칸에 붙여넣으세요. HTML 편집을 지원하는 메일 서비스에서 HTML 코드를 씁니다.',
+        ),
+        const SizedBox(height: 14),
+        ByteMeter(
+          label: '서명 HTML 크기 (예산 4,500바이트)',
+          used: bytes,
+          budget: signatureBudgetBytes,
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(profile.displayName, style: theme.textTheme.titleMedium),
+                if (profile.roleLine.isNotEmpty) Text(profile.roleLine),
+                if (profile.intro.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      profile.intro,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 12,
+                  children: <Widget>[
+                    if (profile.email.isNotEmpty)
+                      Text(profile.email, style: theme.textTheme.bodySmall),
+                    if (profile.phone.isNotEmpty)
+                      Text(profile.phone, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            FilledButton.icon(
+              onPressed: onCopyHtml,
+              icon: const Icon(Icons.code),
+              label: const Text('HTML 코드 복사'),
+            ),
+            OutlinedButton.icon(
+              onPressed: onCopyPlain,
+              icon: const Icon(Icons.text_fields),
+              label: const Text('텍스트 서명 복사'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          '서식 그대로(HTML+텍스트 동시) 복사는 웹 편집기(docs/index.html)에서 됩니다. '
+          '앱은 텍스트 복사만 합니다.',
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: const Text('생성된 HTML 보기'),
+          children: <Widget>[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                border: Border.all(color: theme.colorScheme.outlineVariant),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: SelectableText(
+                html,
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 11,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
