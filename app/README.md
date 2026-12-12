@@ -1,5 +1,51 @@
-# app
+# app — DualCard Android (Track B, v0)
 
-Track B · Android 패키징 앱 (Flutter).
+Flutter 안드로이드 앱. 본캐·부캐 명함을 나눠 관리하고, **앱을 설치하지 않은 상대**에게
+QR 링크와 이메일 서명 HTML로 명함을 전달한다.
 
-`flutter create --org app.dualcard` 로 생성 예정. 앱 ID 제안값 `app.dualcard` (Play 콘솔 등록 전 확정).
+- 스펙(정본): [`../spec/webcard-spec.md`](../spec/webcard-spec.md), [`../spec/signature-spec.md`](../spec/signature-spec.md)
+- 웹카드 페이지: `https://jjoljjol.github.io/dualcard/c.html#<압축 프로필>`
+- 생성 명령: `flutter create --org app.dualcard --project-name dualcard --platforms android .`
+  (결과 applicationId는 `app.dualcard.dualcard`. 앱 ID 확정은 미결 — 아래 참조)
+
+## v0 기능
+
+| 기능 | 위치 |
+|---|---|
+| 명함 여러 장 CRUD (이름·소속·직함·전화·이메일·링크·한 줄 소개) | `lib/ui/library_page.dart`, `lib/ui/edit_page.dart` |
+| QR 링크 (`c.html#<압축 프로필>`, 300바이트 예산, 오류정정 M) | `lib/ui/share_page.dart`, `lib/core/profile_codec.dart` |
+| 이메일 서명 HTML 복사 (4,500바이트 예산) + 텍스트 서명 | `lib/ui/share_page.dart`, `lib/core/signature_builder.dart` |
+| `.vcf` 텍스트 복사 (vCard 3.0 + CRLF + N 필드) | `lib/core/vcard_builder.dart` |
+| JSON 수동 내보내기/가져오기 (서버 동기화 없음) | `lib/ui/backup_page.dart`, `lib/core/backup.dart` |
+| 기기 저장(localStorage와 같은 키·같은 모양) | `lib/data/profile_store.dart` |
+
+웹카드 프래그먼트의 짧은 키(`n`·`e`·`o`·`t`·`m`·`p`·`w`·`d`·`s`·`l`)와
+서명 HTML은 `docs/index.html`의 생성기와 같은 규칙을 쓴다. 그래야 앱에서 만든 링크를
+웹 명함이, 웹에서 만든 링크를 앱이 서로 읽는다.
+
+## UI에 넣은 경고
+
+- 「링크를 받은 사람은 영원히 봅니다」 + 「전화번호가 바뀌면 새 링크를 만들어 다시 공유」 — QR 탭
+- 「QR과 NFC 태그는 인쇄한 뒤에는 내용을 바꿀 수 없습니다」 — QR 탭
+- 「서명 HTML 4,500바이트 예산」과 초과 시 줄이는 방법 — 서명 탭
+- 메일 서비스 이름(예: 네이버)을 「지원」으로 표기하지 않는다. 실제 계정 검증 전에는 제한 값을 단정하지 않는다.
+
+## 개발
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --debug
+```
+
+CI(`.github/workflows/flutter-ci.yml`)는 이 폴더를 `WORKING_DIR`로 잡고
+`flutter analyze --no-fatal-infos` + `flutter test`만 돌린다. 릴리스 빌드·서명은 범위 밖이다.
+
+## 미결·미검증
+
+- applicationId `app.dualcard.dualcard` — Play 등록 전에 확정 필요(제안값 `app.dualcard`).
+- 서식 복사(`text/html`+`text/plain` 동시 기록)는 앱에서 안 된다. 웹 편집기에서만 된다.
+- `.vcf`는 파일로 내려받지 않고 텍스트 복사만 제공한다. 공유 시트·파일 저장은 다음 단계.
+- 실기기에서 QR 스캔, 메일 서비스별 서명 붙여넣기, 주소록 저장은 아직 확인하지 않았다.
+- NFC 태그는 v0 범위 밖이다.
