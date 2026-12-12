@@ -1,0 +1,6 @@
+# docs
+
+- `signature-spec.md` — 이메일 서명 호환성 스펙 (클라이언트별 금지 CSS·허용 폰트·이미지 정책·102KB 가드·Outlook 조건부 주석). Muse 작성 예정.
+- `webcard-spec.md` — 공개 웹 명함 페이지·토큰·noindex·회수 정책. Muse 작성 예정.
+
+정본 설계는 `jjoljjol-agent-cowork#18` 참조.
