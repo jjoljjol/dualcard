@@ -30,6 +30,38 @@ void main() {
     expect(buildVCard(sample).contains('PHOTO'), isFalse);
   });
 
+  test('줄바꿈은 CRLF 만 쓴다', () {
+    final vcf = buildVCard(sample);
+    expect(RegExp(r'(?<!\r)\n').hasMatch(vcf), isFalse);
+  });
+
+  test('파일 이름은 \'이름.vcf\' 이다', () {
+    expect(vCardFileName(sample), '홍길동.vcf');
+  });
+
+  test('파일 이름에서 위험 문자를 지운다', () {
+    final risky = CardProfile(
+      id: 'r',
+      fields: const <String, String>{'name': '../a/b:c*?"<>|홍\n길동'},
+    );
+    final name = vCardFileName(risky);
+    expect(name, 'abc홍길동.vcf');
+    for (final String bad in <String>['/', '\\', ':', '*', '?', '"', '<', '>', '|', '\n']) {
+      expect(name.contains(bad), isFalse);
+    }
+    expect(name.startsWith('.'), isFalse);
+  });
+
+  test('이름이 없으면 dualcard.vcf 로 대체한다', () {
+    final noName = CardProfile(id: 'n', fields: const <String, String>{});
+    expect(vCardFileName(noName), 'dualcard.vcf');
+    final onlyBad = CardProfile(
+      id: 'b',
+      fields: const <String, String>{'name': '///'},
+    );
+    expect(vCardFileName(onlyBad), 'dualcard.vcf');
+  });
+
   test('값 안의 특수문자를 이스케이프한다', () {
     final tricky = CardProfile(
       id: 't',
