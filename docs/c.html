@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DualCard 웹 명함</title>
+<title>내명함만들기 웹 명함</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="DualCard로 만든 웹 명함입니다.">
+<meta name="application-name" content="내명함만들기">
+<meta name="apple-mobile-web-app-title" content="내명함만들기">
+<meta name="description" content="내명함만들기로 만든 웹 명함입니다.">
 <!-- OG 미리보기는 공용 카드로 고정한다. 프로필은 URL 프래그먼트(#)에만 있어 서버·크롤러에 전달되지 않는다. -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="DualCard 웹 명함">
-<meta property="og:description" content="DualCard로 만든 웹 명함입니다. 링크를 열어 연락처를 저장하세요.">
+<meta property="og:title" content="내명함만들기 웹 명함">
+<meta property="og:description" content="내명함만들기로 만든 웹 명함입니다. 링크를 열어 연락처를 저장하세요.">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="DualCard 웹 명함">
-<meta name="twitter:description" content="DualCard로 만든 웹 명함입니다. 링크를 열어 연락처를 저장하세요.">
+<meta name="twitter:title" content="내명함만들기 웹 명함">
+<meta name="twitter:description" content="내명함만들기로 만든 웹 명함입니다. 링크를 열어 연락처를 저장하세요.">
 <style>
   :root{--ink:#17202b;--muted:#5b6b7c;--line:#d9e1ea;--accent:#2563eb;--bg:#eef2f7}
   *{box-sizing:border-box}
@@ -41,7 +43,7 @@
   <article class="card" id="card" aria-live="polite">
     <div class="empty" id="loading">명함을 불러오는 중…</div>
   </article>
-  <footer>DualCard 웹 명함 · 이 명함 정보는 링크 안에만 담겨 있고 서버에 저장되지 않습니다.</footer>
+  <footer>내명함만들기 웹 명함 · 이 명함 정보는 링크 안에만 담겨 있고 서버에 저장되지 않습니다.</footer>
 </main>
 
 <script>
@@ -59,7 +61,13 @@ function safeUrl(v){
 }
 function displayUrl(u){ return u.replace(/^https?:\/\//i,'').replace(/\/$/,''); }
 
-var REV_MAP = { n:'name', e:'englishName', o:'org', t:'title', m:'email', p:'phone', w:'website', d:'intro', s:'sns', l:'logoUrl' };
+var REV_MAP = { n:'name', e:'englishName', o:'org', t:'title', m:'email', p:'phone', w:'website', d:'intro', s:'sns', l:'logoUrl', g:'logoThumb' };
+
+/* 로고 미리보기 data URL만 허용한다. 링크로 들어온 값이라 다른 스킴은 버린다. */
+function safeImageDataUrl(v){
+  var s = clean(v);
+  return /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
+}
 
 function decodeProfile(fragment){
   var s = clean(fragment).replace(/^#/,'').replace(/-/g,'+').replace(/_/g,'/');
@@ -124,15 +132,15 @@ function contactRow(label, value, href){
 
 function render(p){
   card.innerHTML = '';
-  document.title = [clean(p.name), clean(p.org)].filter(Boolean).join(' · ') || 'DualCard 웹 명함';
+  document.title = [clean(p.name), clean(p.org)].filter(Boolean).join(' · ') || '내명함만들기 웹 명함';
 
-  var logo = safeUrl(p.logoUrl);
+  /* 공개 로고 URL이 1순위, 없으면 링크에 실린 작은 미리보기를 그린다. */
+  var logo = safeUrl(p.logoUrl) || safeImageDataUrl(p.logoThumb);
   if(logo){
     var img = document.createElement('img');
     img.className = 'logo';
     img.src = logo;
     img.alt = (clean(p.org) || clean(p.name) || '명함') + ' 로고';
-    img.width = 160; img.height = 56;
     img.addEventListener('error', function(){ img.remove(); });
     card.appendChild(img);
   }
