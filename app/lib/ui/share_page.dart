@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../core/card_profile.dart';
+import '../core/clipboard_signature.dart';
 import '../core/profile_codec.dart';
 import '../core/signature_builder.dart';
 import '../core/vcard_builder.dart';
@@ -36,6 +37,22 @@ class _SharePageState extends State<SharePage> {
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: text));
     messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// 서명(QR 포함)을 한 번에 복사한다. 무엇을 넣었는지·안 됐으면 이유를 알린다.
+  Future<void> _copySignature() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await copySignatureWithFallback(profile);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          signatureCopyMessage(
+            result,
+            overBudget: isSignatureOverBudget(buildSignatureHtml(profile)),
+          ),
+        ),
+      ),
+    );
   }
 
   /// 공유 시트를 열지 못했을 때 쓰는 대체 문구: 연락처 내용 + 웹 명함 링크.
@@ -112,6 +129,7 @@ class _SharePageState extends State<SharePage> {
             ),
             _SignatureTab(
               profile: profile,
+              onCopySignature: _copySignature,
               onCopyHtml: () =>
                   _copy(buildSignatureHtml(profile), '서명 HTML 코드를 복사했습니다.'),
               onCopyPlain: () =>
@@ -278,11 +296,13 @@ class _QrTab extends StatelessWidget {
 class _SignatureTab extends StatelessWidget {
   const _SignatureTab({
     required this.profile,
+    required this.onCopySignature,
     required this.onCopyHtml,
     required this.onCopyPlain,
   });
 
   final CardProfile profile;
+  final VoidCallback onCopySignature;
   final VoidCallback onCopyHtml;
   final VoidCallback onCopyPlain;
 
@@ -290,6 +310,7 @@ class _SignatureTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final html = buildSignatureHtml(profile);
+    final qr = signatureQrFor(profile);
     final bytes = signatureBytes(html);
     final over = isSignatureOverBudget(html);
 
@@ -300,7 +321,15 @@ class _SignatureTab extends StatelessWidget {
           tone: over ? NoticeTone.danger : NoticeTone.info,
           text: over
               ? '4,500바이트를 넘었습니다. 한 줄 소개를 줄이거나 로고·SNS를 빼보세요.'
-              : '서명 HTML을 복사해 메일 서명 칸에 붙여넣으세요. HTML 편집을 지원하는 메일 서비스에서 HTML 코드를 씁니다.',
+              : '① 「메일 서명 복사」 → ② 메일 서명 칸에 붙여넣기. QR까지 한 번에 들어갑니다.',
+        ),
+        const SizedBox(height: 8),
+        NoticeBox(
+          tone: NoticeTone.warn,
+          text:
+              'QR은 공개 이미지 주소(api.qrserver.com)에서 불러옵니다. 메일이 이미지를 막으면 '
+              'QR 대신 「명함 열기」 링크를 쓰세요. QR이 들어간 링크도 메일에 함께 답니다.'
+              '${qr.abbreviated ? ' QR은 300바이트 예산에 맞춰 축약 프로필을 담습니다.' : ''}',
         ),
         const SizedBox(height: 14),
         ByteMeter(
@@ -344,6 +373,19 @@ class _SignatureTab extends StatelessWidget {
                       Text(profile.phone, style: theme.textTheme.bodySmall),
                   ],
                 ),
+                const SizedBox(height: 12),
+                // 서명에 실제로 들어가는 QR 미리보기. 네트워크가 막히면 이유를 보여준다.
+                Image.network(
+                  qr.imageUrl,
+                  width: qrSignaturePx.toDouble(),
+                  height: qrSignaturePx.toDouble(),
+                  errorBuilder: (_, _, _) => Text(
+                    'QR 이미지를 불러오지 못했습니다. 서명에는 링크만 들어갑니다.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -354,6 +396,11 @@ class _SignatureTab extends StatelessWidget {
           runSpacing: 8,
           children: <Widget>[
             FilledButton.icon(
+              onPressed: onCopySignature,
+              icon: const Icon(Icons.mark_email_read_outlined),
+              label: const Text('메일 서명 복사 (QR 포함)'),
+            ),
+            OutlinedButton.icon(
               onPressed: onCopyHtml,
               icon: const Icon(Icons.code),
               label: const Text('HTML 코드 복사'),
@@ -367,8 +414,8 @@ class _SignatureTab extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          '서식 그대로(HTML+텍스트 동시) 복사는 웹 편집기(docs/index.html)에서 됩니다. '
-          '앱은 텍스트 복사만 합니다.',
+          '「메일 서명 복사」는 서식(HTML+텍스트)을 클립보드에 넣습니다. 서식 복사가 막힌 기기에서는 '
+          'HTML 코드로 대신 넣고 그 사실을 알려 줍니다.',
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
