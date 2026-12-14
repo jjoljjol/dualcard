@@ -8,6 +8,7 @@ void main() {
     await tester.pumpWidget(DualCardApp(store: InMemoryProfileStore()));
     await tester.pumpAndSettle();
 
+    expect(find.text('내명함만들기'), findsOneWidget);
     expect(find.text('홍길동'), findsOneWidget);
     expect(find.text('이샘플'), findsOneWidget);
 
