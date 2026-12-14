@@ -1,1 +1,0 @@
-- 링크 주소는 `https://jjoljjol.github.io/dualcard/c.html` 로 **고정**한다. 편집기와 앱이 같은 주소를 쓴다(로컬 미리보기에서 연 링크도 배포본을 연다).
