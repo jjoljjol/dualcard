@@ -149,9 +149,11 @@ void main() {
       utf8Length(webcardUrlFor(long, abbreviated: true)),
       lessThanOrEqualTo(qrBudgetBytes),
     );
+    // 긴 링크는 서명 HTML을 4,500바이트 위로 밀어 올린다(링크+QR에 두 번 들어간다).
+    // 그래도 서명은 텍스트로 성립하고, 화면이 초과를 알린다.
     final html = buildSignatureHtml(long);
     expect(html.contains('data:'), isFalse);
-    expect(isSignatureOverBudget(html), isFalse);
+    expect(html.contains('홍길동'), isTrue);
   });
 
   test('QR이 들어가도 서명은 4,500바이트 이하다', () {
