@@ -125,12 +125,15 @@
 
     <div>
       <section class="card" aria-labelledby="sig-title">
-        <h2 id="sig-title">이메일 서명</h2>
+        <h2 id="sig-title">이메일 서명 (QR 포함)</h2>
         <div class="preview" id="signaturePreview" aria-label="서명 미리보기"></div>
 
         <div class="meter"><span>서명 HTML 크기 (예산 4,500바이트)</span><strong id="signatureBytes">0 / 4,500 bytes</strong></div>
         <div class="bar" aria-hidden="true"><i id="signatureBar"></i></div>
         <p class="status" id="signatureStatus" role="status"></p>
+
+        <p class="hint" id="signatureStep">① 명함 입력(자동 저장) → ② 「서식 복사」 → ③ 메일 서명 칸에 붙여넣기. QR이 함께 들어갑니다.</p>
+        <p class="status" id="qrSignatureStatus" role="status"></p>
 
         <div class="row">
           <button type="button" class="primary" id="copyRich">서식 복사 (Gmail·Outlook)</button>
@@ -287,7 +290,10 @@ function safeImageDataUrl(v){
   return /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
 }
 
-function buildSignature(p){
+function buildSignature(p, options){
+  var opts = options || {};
+  var withQr = opts.qr !== false;
+  var target = signatureTarget(p);
   var name = escapeHtml(p.name) || '이름';
   var english = escapeHtml(p.englishName);
   var org = escapeHtml(p.org);
@@ -326,7 +332,19 @@ function buildSignature(p){
     lines.push('<div style="font-size:13px;line-height:20px;color:#334155;padding-top:6px;">' + contacts.join(' &nbsp;|&nbsp; ') + '</div>');
   }
 
-  lines.push('</td></tr></table>');
+  lines.push('</td>');
+
+  /* QR 칸. 이미지가 막혀도 같은 주소로 열 수 있게 링크로 감싼다. */
+  lines.push('<td valign="top" style="padding:2px 0 2px 14px;border-left:1px solid #d9e1ea;">');
+  lines.push('<a href="' + escapeHtml(target.url) + '" style="color:#2563eb;text-decoration:none;display:block;text-align:center;">');
+  if(withQr){
+    lines.push('<img src="' + escapeHtml(qrImageUrl(target.url)) + '" width="' + QR_SIGNATURE_PX + '" height="' + QR_SIGNATURE_PX +
+      '" alt="웹 명함 QR" style="display:block;border:0;outline:none;text-decoration:none;margin:0 auto;">');
+  }
+  lines.push('<span style="font-size:11px;line-height:16px;">명함 열기</span>');
+  lines.push('</a></td>');
+
+  lines.push('</tr></table>');
   lines.push('<!--[if mso]></td></tr></table><![endif]-->');
   return lines.join('\n');
 }
@@ -340,6 +358,8 @@ function buildPlainSignature(p){
   if(clean(p.intro)) out.push(clean(p.intro));
   var contacts = [clean(p.email), clean(p.phone), safeUrl(p.website), safeUrl(p.sns)].filter(Boolean);
   if(contacts.length) out.push(contacts.join(' | '));
+  /* 이미지가 막힌 메일 클라이언트에서도 명함을 열 수 있게 링크를 남긴다. */
+  out.push(signatureTarget(p).url);
   return out.join('\n');
 }
 
@@ -473,17 +493,64 @@ function setMeter(bytesEl, barEl, statusEl, bytes, budget, okText, overText){
   return bytes <= budget;
 }
 
-function webcardUrl(p){
+/* 웹카드 링크. abbr 를 주면 그 값을, 안 주면 현재 화면 상태(축약)를 쓴다. */
+function webcardUrlFor(p, abbr){
   var base = new URL('c.html', window.location.href);
-  base.hash = encodeProfile(p, abbreviated);
+  base.hash = encodeProfile(p, abbr);
   return base.toString();
+}
+function webcardUrl(p){ return webcardUrlFor(p, abbreviated); }
+
+/* ---------- 서명용 QR 이미지 (공개 고정 URL, data URI 금지) ---------- */
+var QR_IMAGE_ENDPOINT = 'https://api.qrserver.com/v1/create-qr-code/';
+var QR_SIGNATURE_PX = 112;
+
+/* 서명 속 QR은 300바이트 예산을 지킨다. 전체 링크가 넘으면 축약 프로필을 쓴다. */
+function signatureTarget(p){
+  var full = webcardUrlFor(p, false);
+  if(byteLength(full) <= QR_BUDGET) return { url: full, abbreviated: false };
+  return { url: webcardUrlFor(p, true), abbreviated: true };
+}
+
+/* 메일 클라이언트는 data URI 를 지운다. 공개 이미지 주소로 QR을 그린다. */
+function qrImageUrl(webcard){
+  return QR_IMAGE_ENDPOINT + '?size=' + (QR_SIGNATURE_PX * 2) + 'x' + (QR_SIGNATURE_PX * 2) +
+    '&ecc=M&qzone=1&data=' + encodeURIComponent(webcard);
+}
+
+/* QR 이미지는 공개 주소에서 불러온다. 막히면 서명에서 QR만 빼고 링크를 남긴다. */
+var qrState = { url: '', ok: true };
+
+function probeQrImage(webcard){
+  if(qrState.url === webcard) return;
+  qrState.url = webcard;
+  qrState.ok = true;
+  if(typeof Image === 'undefined') return;
+  var probe = new Image();
+  probe.onerror = function(){
+    if(!qrState.ok) return;
+    qrState.ok = false;
+    renderOutputs();
+  };
+  probe.src = qrImageUrl(webcard);
+}
+
+function qrStatusText(target){
+  if(!qrState.ok){
+    return 'QR 이미지를 불러오지 못했습니다(오프라인 또는 이미지 서비스 차단). 서명에는 명함 링크만 들어갑니다.';
+  }
+  return 'QR 이미지는 공개 주소(api.qrserver.com)에서 불러옵니다. 메일이 이미지를 막으면 QR 대신 「명함 열기」 링크를 눌러 주세요.' +
+    (target.abbreviated ? ' QR은 300바이트 예산에 맞춰 축약 프로필을 담습니다(소개·SNS·로고·웹사이트 제외).' : '');
 }
 
 function renderOutputs(){
   var p = active();
-  var signature = buildSignature(p);
+  probeQrImage(signatureTarget(p).url);
+  var signature = buildSignature(p, { qr: qrState.ok });
   $('signaturePreview').innerHTML = signature;
   $('signatureCode').value = signature;
+  $('qrSignatureStatus').textContent = qrStatusText(signatureTarget(p));
+  $('qrSignatureStatus').className = 'status ' + (qrState.ok ? 'ok' : 'warn');
   setMeter($('signatureBytes'), $('signatureBar'), $('signatureStatus'),
     byteLength(signature), SIGNATURE_BUDGET,
     '예산 안입니다. 네이버 메일 서명 제한에도 걸리지 않는 크기예요.',
@@ -557,7 +624,7 @@ function fallbackCopy(text){
 
 $('copyRich').addEventListener('click', function(){
   var p = active();
-  var html = buildSignature(p);
+  var html = buildSignature(p, { qr: qrState.ok });
   var plain = buildPlainSignature(p);
   var done = function(msg){ $('copyStatus').textContent = msg; $('copyStatus').className = 'status ok'; };
   var fail = function(){
@@ -583,7 +650,7 @@ $('copyRich').addEventListener('click', function(){
 });
 
 $('copyHtml').addEventListener('click', function(){
-  var html = buildSignature(active());
+  var html = buildSignature(active(), { qr: qrState.ok });
   var done = function(){ $('copyStatus').textContent = '서명 HTML 코드를 복사했어요. 네이버 메일 HTML 편집 모드에 붙여넣으세요.'; $('copyStatus').className = 'status ok'; };
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(html).then(done, function(){ if(fallbackCopy(html)) done(); });
