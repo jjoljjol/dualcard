@@ -179,6 +179,24 @@ class DesignPresets {
     );
   }
 
+  /// 디자인 값을 명함에 넣는다. 빈 값은 지운다.
+  ///
+  /// 저장 키는 웹(`docs/index.html`)과 같다: designPreset·designAccent·
+  /// designAccent2·designAlign. 링크 짧은 키는 x·y·z·k다(`profile_codec.dart`).
+  static CardProfile withDesign(
+    CardProfile profile, {
+    required String presetId,
+    String accent = '',
+    String accent2 = '',
+    String align = '',
+  }) {
+    return profile
+        .withField('designPreset', presetId)
+        .withField('designAccent', accent)
+        .withField('designAccent2', accent2)
+        .withField('designAlign', align);
+  }
+
   static bool _validHex(String value) =>
       RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(value.trim());
 }
