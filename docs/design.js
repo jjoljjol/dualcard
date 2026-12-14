@@ -169,7 +169,7 @@
     if (lastIssues.indexOf(label) < 0) lastIssues.push(label);
   }
 
-  /* 연락처 한 줄. 폭이 모자라면 글자를 줄이고, 그래도 넘치면 뒤 항목부터 뺐다. */
+  /* 연락처 한 줄. 폭이 모자라면 글자를 줄이고, 그래도 넘치면 뒤 항목부터 뺘다. */
   function contactLine(c, p, family, maxPx, maxW) {
     var parts = [p.phone, p.email, p.website ? stripUrl(p.website) : ''].filter(Boolean);
     while (true) {
@@ -382,7 +382,7 @@
     var qrX = inner.x + inner.w - qrSize;
     var qrY = inner.y;
     var sideW = qr ? inner.w - qrSize - px(4) : inner.w;
-    /* 폭이 좁으면 QR을 아래 오른쪽으로 내리고, 글은 위쪽 전체 폭을 쓴다. */
+    /* 폭이 좀으면 QR을 아래 오른쪽으로 내리고, 글은 위쪽 전체 폭을 쓴다. */
     var qrAtBottom = !!qr && sideW < px(30);
     if (qrAtBottom) {
       qrY = inner.y + inner.h - qrSize;
@@ -417,7 +417,7 @@
     var contactBase;
     var bodyBottom;
     if (qrAtBottom) {
-      /* QR 옆 빈자리에 연락처·주소를 세로로 쌓는다. 자리가 좁으면 두 줄로 나눈다. */
+      /* QR 옆 반자리에 연락처·주소를 세로로 쌓는다. 자리가 좁으면 두 줄로 나눈다. */
       contactBase = qrY + qrSize * 0.22;
       urlTop = contactBase + px(1.2) + (contactParts.length > 1 ? px(3.2) : 0);
       bodyBottom = qrY - px(1.5);
@@ -790,6 +790,7 @@
       '<button type="button" id="designPng">PNG 저장 (1075×650)</button>',
       '<button type="button" id="designPdf">인쇄용 PDF 저장 (앞·뒤)</button>',
       '</div>',
+      '<p class="design-print">인쇄할 때는 이 파일을 인쇄소에 주세요. 실제 색·재단 결과는 인쇄소에 확인하세요.</p>',
       '<p class="hint">PNG는 재단선 없는 91×55mm(300dpi, 1075×650px)이고, PDF는 재단 여백 3mm를 더한 97×61mm 두 페이지(앞·뒤)입니다. 안내선은 화면에만 보이고 저장 파일에는 들어가지 않습니다. PNG·PDF는 이 브라우저에서만 만들어지고 어디에도 올라가지 않습니다.</p>',
     ].join('');
 
