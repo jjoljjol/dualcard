@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DualCard — 명함 컬렉션 · QR 서명</title>
+<title>내명함만들기 — 명함 컬렉션 · QR 서명</title>
 <meta name="description" content="역할마다 명함 한 장. 실제 명함 비율로 앞·뒷면을 보고, QR이 들어간 이메일 서명과 공개 웹 명함을 만든다.">
-<meta name="application-name" content="DualCard">
+<meta name="application-name" content="내명함만들기">
+<meta name="apple-mobile-web-app-title" content="내명함만들기">
 <meta property="og:type" content="website">
-<meta property="og:title" content="DualCard 명함 스튜디오">
+<meta property="og:title" content="내명함만들기 명함 스튜디오">
 <meta property="og:description" content="내 명함을 회사 CI로 만들고, QR 서명과 웹 명함으로 건넨다.">
 <link rel="stylesheet" href="card.css">
 <style>
@@ -90,7 +91,7 @@
   <div class="wrap">
     <div class="brandline">
       <span class="brandmark" aria-hidden="true">DC</span>
-      <h1>DualCard<span class="sub">역할마다 명함 한 장. 회사 CI로 앞면을 만들고, QR로 뒷면을 채웁니다.</span></h1>
+      <h1>내명함만들기<span class="sub">역할마다 명함 한 장. 회사 CI로 앞면을 만들고, QR로 뒷면을 채웁니다.</span></h1>
     </div>
     <p>명함은 이 브라우저에만 저장됩니다. 서버·계정 없음.</p>
   </div>
@@ -152,7 +153,7 @@
 
       <label for="f-logoUrl">로고 URL (선택)</label>
       <input id="f-logoUrl" data-field="logoUrl" type="url" placeholder="https://example.com/logo.png">
-      <p class="hint">누구나 열 수 있는 공개 고정 URL의 이미지여야 합니다. 권장 크기 120×40px. 로고가 없으면 소속 첫 글자로 CI 마크를 그립니다.</p>
+      <p class="hint">이메일 서명에 넣을 로고 <b>주소</b>입니다. 누구나 열 수 있는 공개 고정 URL이어야 하고, 권장 크기 120×40px입니다. 로고가 없으면 소속 첫 글자로 CI 마크를 그립니다. 사진 로고 파일은 웹카드 링크에 넣지 않습니다(링크·QR 용량).</p>
 
       <div class="row">
         <button type="button" id="addProfile">+ 프로필 추가</button>
@@ -217,7 +218,7 @@
   </div>
 
   <footer>
-    DualCard Track A (정적 웹앱) · 명함 디자인 값은 <code>docs/card-identity.json</code> 한 곳에 있고 앱과 같은 값을 씁니다. 프로필은 브라우저 localStorage에만 저장되고, 웹카드는 URL 프래그먼트(#)에만 담깁니다. 서버 저장은 없습니다.
+    내명함만들기 Track A (정적 웹앱) · 명함 디자인 값은 <code>docs/card-identity.json</code> 한 곳에 있고 앱과 같은 값을 씁니다. 프로필은 브라우저 localStorage에만 저장되고, 웹카드는 URL 프래그먼트(#)에만 담깁니다. 서버 저장은 없습니다.
   </footer>
 </main>
 
@@ -719,7 +720,7 @@ $('shareLink').addEventListener('click', function(){
   var firstLine = [clean(p.name), clean(p.org)].filter(Boolean).join(' · ');
   var text = firstLine + '\n' + url;
   if(navigator.share){
-    navigator.share({ title: firstLine || 'DualCard 웹 명함', text: firstLine, url: url }).catch(function(){});
+    navigator.share({ title: firstLine || '내명함만들기 웹 명함', text: firstLine, url: url }).catch(function(){});
   }else if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(function(){
       $('shareStatus').textContent = '공유 문구(첫 줄: 이름 · 소속)와 링크를 복사했어요.';

@@ -25,6 +25,7 @@ class CardProfile {
     'intro',
     'sns',
     'logoUrl',
+    'logoImage',
     'brandColor',
   ];
 
@@ -55,10 +56,19 @@ class CardProfile {
   String get website => value('website');
   String get intro => value('intro');
   String get sns => value('sns');
+
+  /// 공개 로고 URL. 이메일 서명 HTML이 이 주소를 쓴다.
   String get logoUrl => value('logoUrl');
+
+  /// 고른 회사 로고 이미지(`data:image/jpeg;base64,...`). 기기에만 보관하고
+  /// 명함 미리보기·관리에만 쓴다. 웹카드 링크(프래그먼트)에는 넣지 않는다.
+  String get logoImage => value('logoImage');
 
   /// 회사 대표색(CI). 6자리 16진수. 비어 있으면 기본 CI 색을 쓴다.
   String get brandColor => value('brandColor');
+
+  /// 사진 로고나 공개 로고 주소가 있으면 참. 둘 다 링크에는 실리지 않는다.
+  bool get hasLogo => logoImage.isNotEmpty || logoUrl.isNotEmpty;
 
   /// 이름은 명함의 필수 조건이다(spec §5).
   bool get hasName => name.isNotEmpty;

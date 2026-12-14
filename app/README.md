@@ -1,4 +1,8 @@
-# app — DualCard Android (Track B, v0)
+# app — 내명함만들기 Android (Track B, v0)
+
+> 표시 이름은 **내명함만들기**다(2026-12-14 종봉님 지시). applicationId(`app.dualcard`)·
+> 패키지 경로·레포 이름·공유 링크(`docs/c.html`)는 그대로 둔다. 런처 이름은
+> `android/app/src/main/res/values/strings.xml` 의 `app_name` 한 곳에서 관리한다.
 
 Flutter 안드로이드 앱. 본캐·부캐 명함을 나눠 관리하고, **앱을 설치하지 않은 상대**에게
 QR 링크와 이메일 서명 HTML로 명함을 전달한다.
@@ -17,9 +21,23 @@ QR 링크와 이메일 서명 HTML로 명함을 전달한다.
 | 이메일 서명 HTML 복사 (4,500바이트 예산) + 텍스트 서명 | `lib/ui/share_page.dart`, `lib/core/signature_builder.dart` |
 | 연락처 `.vcf` 파일 공유 시트(`share_plus`) + 텍스트 복사 (vCard 3.0 + CRLF + N 필드) | `lib/ui/share_page.dart`, `lib/core/vcard_builder.dart` |
 | JSON 수동 내보내기/가져오기 (서버 동기화 없음) | `lib/ui/backup_page.dart`, `lib/core/backup.dart` |
+| 회사 로고 이미지 (갤러리에서 고르면 긴 변 512px·200KB 이하로 줄여 보관) | `lib/ui/edit_page.dart`, `lib/core/logo_image.dart` |
 | 기기 저장(localStorage와 같은 키·같은 모양) | `lib/data/profile_store.dart` |
 
-웹카드 프래그먼트의 짧은 키(`n`·`e`·`o`·`t`·`m`·`p`·`w`·`d`·`s`·`l`)와
+## 회사 로고 이미지
+
+- 고른 이미지는 JPEG로 다시 인코딩한다(투명 배경은 흰색). 긴 변 512px·200KB 이하가 되게
+  품질을 낮춰 가며 줄인다(`prepareLogo`).
+- 보관은 기존 백업·저장 JSON에 `logoImage`로 같이 들어간다. 외부 업로드 서버는 없다.
+- 사진 로고는 **공유 웹카드 링크(프래그먼트·QR)에 넣지 않는다**. 원본 200KB를 넣으면
+  base64로 약 27만 자가 되어 QR(최대 약 2.3KB)에 들어가지 않고, 받는 사람 화면에서 카드
+  비율도 깨진다. 사진 로고는 이 기기의 명함 미리보기·관리에만 쓴다
+  (`spec/card-design-spec.md` §6). 그래서 사진 로고를 넣어도 웹카드 링크 길이는 그대로다.
+- 이메일 서명은 `logoUrl`(공개 주소)만 쓴다. 200KB 이미지 data URL은 4,500바이트 예산을
+  넘고 메일 클라이언트가 지우기 때문이다.
+- 로고가 없어도 명함·QR·서명은 그대로 동작한다.
+
+웹카드 프래그먼트의 짧은 키(`n`·`e`·`o`·`t`·`m`·`p`·`w`·`d`·`s`·`l`·`c`)와
 서명 HTML은 `docs/index.html`의 생성기와 같은 규칙을 쓴다. 그래야 앱에서 만든 링크를
 웹 명함이, 웹에서 만든 링크를 앱이 서로 읽는다.
 
@@ -48,4 +66,5 @@ CI(`.github/workflows/flutter-ci.yml`)는 이 폴더를 `WORKING_DIR`로 잡고
 - 실기기 공유 시트(카카오톡·주소록·메일 앱으로 `.vcf` 전달)는 아직 확인하지 않았다. 받는 앱이 없거나 공유가 실패하면 연락처 내용 + 웹카드 링크를 복사하는 폴백을 탄다.
 - `share_plus` 는 11.x 로 고정한다. 12.x 이상은 Android Gradle Plugin 8.12.1 이상을 요구하는데 이 프로젝트는 8.11.1 이다(Gradle/AGP 올리기는 별도 작업).
 - 실기기에서 QR 스캔, 메일 서비스별 서명 붙여넣기, 주소록 저장은 아직 확인하지 않았다.
+- 로고 이미지 선택은 `image_picker`(Android 사진 선택기)를 쓴다. 실기기 갤러리에서 직접 확인해야 한다. 테스트는 '고른 파일 바이트 → 리사이즈·인코딩' 경로(`prepareLogo`)만 덮는다.
 - NFC 태그는 v0 범위 밖이다.

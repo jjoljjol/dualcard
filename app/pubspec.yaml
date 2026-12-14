@@ -36,6 +36,9 @@ dependencies:
   cupertino_icons: ^1.0.8
   qr_flutter: ^4.1.0
   shared_preferences: ^2.5.5
+  # 회사 로고 이미지를 기기에서 고르고, 크기를 줄여(긴 변 512px·200KB 이하) 보관한다.
+  image_picker: ^1.2.0
+  image: ^4.5.4
   # 연락처(.vcf) 파일을 Android 공유 시트로 보낸다.
   # 12.x 이상은 Android Gradle Plugin 8.12.1 이상을 요구한다. 이 프로젝트는 8.11.1 이라
   # 11.x 로 고정한다. Gradle/AGP 올리기는 별도 작업이다.
@@ -75,10 +78,8 @@ flutter:
   # https://flutter.dev/to/asset-from-package
 
   # To add custom fonts to your application, add a fonts section here,
-  # in this "flutter" section. Each entry in this list should have a
-  # "family" key with the font family name, and a "fonts" key with a
-  # list giving the asset and other descriptors for the font. For
-  # example:
+  # in this "flutter" section, add a "family" key with a list giving the asset and other
+  # descriptors for the font. For example:
   # fonts:
   #   - family: Schyler
   #     fonts:

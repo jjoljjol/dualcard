@@ -13,6 +13,10 @@ const String webcardBaseUrl = 'https://jjoljjol.github.io/dualcard/c.html';
 const int qrBudgetBytes = 300;
 
 /// 짧은 키. `docs/index.html`·`docs/c.html`과 같아야 링크가 서로 호환된다.
+///
+/// `logoImage`(기기에서 고른 사진 로고, 최대 200KB)는 여기에 없다.
+/// 사진 로고는 링크·QR에 싣지 않는다(`spec/card-design-spec.md` §6).
+/// 링크에 실으면 QR 페이로드(300바이트 목표)를 넘는다.
 const Map<String, String> shortKeys = <String, String>{
   'name': 'n',
   'englishName': 'e',

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../core/card_profile.dart';
+import '../core/logo_image.dart';
+import 'logo_view.dart';
 import 'notice.dart';
 
-/// 명함 한 장 편집. 저장을 누르면 바뀐 명함을 돌려준다.
+/// 명함 한 장 편집. 저장을 누르면 바뀐 명함을 들려준다.
 class EditPage extends StatefulWidget {
   const EditPage({super.key, required this.profile, this.isNew = false});
 
@@ -78,8 +81,8 @@ const List<_FieldSpec> _fields = <_FieldSpec>[
     hint: 'https://example.com/logo.png',
     keyboardType: TextInputType.url,
     helper:
-        '누구나 열 수 있는 공개 이미지 주소만 쓰세요. 권장 120×40px. '
-        '이미지가 막혀도 이름·연락처는 텍스트로 남습니다.',
+        '이메일 서명에 넣을 로고입니다. 누구나 열 수 있는 공개 이미지 주소만 쓰세요. '
+        '권장 120×40px. 이미지가 막혀도 이름·연락처는 텍스트로 남습니다.',
   ),
   _FieldSpec(
     'brandColor',
@@ -97,6 +100,10 @@ class _EditPageState extends State<EditPage> {
         for (final _FieldSpec spec in _fields)
           spec.key: TextEditingController(text: widget.profile.value(spec.key)),
       };
+
+  /// 고른 로고 이미지. 기기에만 보관하고 링크에는 넣지 않는다.
+  late String _logoImage = widget.profile.logoImage;
+  bool _logoBusy = false;
 
   @override
   void dispose() {
@@ -118,14 +125,69 @@ class _EditPageState extends State<EditPage> {
       for (final _FieldSpec spec in _fields)
         if (_controllers[spec.key]!.text.trim().isNotEmpty)
           spec.key: _controllers[spec.key]!.text.trim(),
+      if (_logoImage.isNotEmpty) 'logoImage': _logoImage,
     };
     Navigator.of(
       context,
     ).pop(CardProfile(id: widget.profile.id, fields: fields));
   }
 
+  /// 갤러리에서 이미지를 고르면 긴 변 512px·200KB 이하로 줄인다.
+  Future<void> _pickLogo() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final XFile? picked;
+    try {
+      // 큰 사진을 그대로 받으면 메모리를 많이 쓴다. 고를 때 한 번 줄여 받는다.
+      picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 90,
+      );
+    } on Object {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('이미지를 열지 못했습니다. 기기 갤러리 권한을 확인해 주세요.')),
+      );
+      return;
+    }
+    if (picked == null) return;
+
+    setState(() => _logoBusy = true);
+    try {
+      final prepared = prepareLogo(await picked.readAsBytes());
+      if (!mounted) return;
+      setState(() {
+        _logoImage = prepared.imageDataUrl;
+        _logoBusy = false;
+      });
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            '로고를 넣었습니다(${prepared.imageBytes ~/ 1024}KB). '
+            '저장을 눌러야 명함에 반영됩니다.',
+          ),
+        ),
+      );
+    } on LogoImageError catch (error) {
+      if (!mounted) return;
+      setState(() => _logoBusy = false);
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } on Object {
+      if (!mounted) return;
+      setState(() => _logoBusy = false);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('로고를 넣지 못했습니다. 다른 이미지를 골라주세요.')),
+      );
+    }
+  }
+
+  void _clearLogo() {
+    setState(() => _logoImage = '');
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.isNew ? '명함 만들기' : '명함 편집'),
@@ -163,6 +225,66 @@ class _EditPageState extends State<EditPage> {
               ),
             ),
           ],
+          const SizedBox(height: 24),
+          Text('회사 로고 (선택)', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (_logoImage.isNotEmpty) ...<Widget>[
+                  Center(
+                    child: LogoView(
+                      dataUrl: _logoImage,
+                      height: 80,
+                      maxWidth: 240,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ] else
+                  Text(
+                    '고른 로고가 없습니다. 로고 없이도 명함은 그대로 동작합니다.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      onPressed: _logoBusy ? null : _pickLogo,
+                      icon: const Icon(Icons.image_outlined),
+                      label: const Text('이미지 선택'),
+                    ),
+                    if (_logoImage.isNotEmpty)
+                      TextButton.icon(
+                        onPressed: _logoBusy ? null : _clearLogo,
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('로고 지우기'),
+                      ),
+                  ],
+                ),
+                if (_logoBusy) ...<Widget>[
+                  const SizedBox(height: 10),
+                  const LinearProgressIndicator(),
+                ],
+                const SizedBox(height: 8),
+                Text(
+                  'JPEG·PNG를 고르면 긴 변 512px·200KB 이하로 자동으로 줄여 저장합니다. '
+                  '투명 배경은 흰색으로 채워집니다.\n'
+                  '로고 이미지는 이 기기에만 보관되고 공유 웹카드 링크에는 넣지 않습니다(QR 예산). '
+                  '이메일 서명에는 위의 「로고 URL」 공개 주소만 들어갑니다.',
+                  style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

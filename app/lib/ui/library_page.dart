@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_info.dart';
 import '../core/card_profile.dart';
 import '../data/profile_store.dart';
 import 'backup_page.dart';
 import 'edit_page.dart';
+import 'logo_view.dart';
 import 'notice.dart';
 import 'share_page.dart';
 
@@ -108,7 +110,7 @@ class LibraryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('DualCard'),
+        title: const Text(appDisplayName),
         actions: <Widget>[
           IconButton(
             tooltip: 'JSON 내보내기 · 가져오기',
@@ -179,13 +181,23 @@ class _ProfileCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              CircleAvatar(
-                backgroundColor: theme.colorScheme.primaryContainer,
-                child: Text(
-                  profile.displayName.substring(0, 1),
-                  style: TextStyle(color: theme.colorScheme.onPrimaryContainer),
+              // 로고가 있으면 아바타 대신 로고를 보여준다. 로고가 없으면 지금처럼 글자.
+              if (profile.logoImage.isNotEmpty)
+                LogoView(
+                  dataUrl: profile.logoImage,
+                  height: 40,
+                  maxWidth: 84,
+                )
+              else
+                CircleAvatar(
+                  backgroundColor: theme.colorScheme.primaryContainer,
+                  child: Text(
+                    profile.displayName.substring(0, 1),
+                    style: TextStyle(
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
                 ),
-              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
