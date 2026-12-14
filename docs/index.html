@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>내명함만들기 — 명함 컬렉션 · QR 서명</title>
-<meta name="description" content="역할마다 명함 한 장. 실제 명함 비율로 앞·뒷면을 보고, QR이 들어간 이메일 서명과 공개 웹 명함을 만든다.">
+<title>내명함만들기 — 내 명함을 만드는 앱</title>
+<meta name="description" content="역할마다 명함을 쉽게 만드는 앱. 회사·개인 명함을 각각 만들고, 메일 서명과 QR·연락처 파일, 웹 명함 링크로 전달합니다.">
 <meta name="application-name" content="내명함만들기">
 <meta name="apple-mobile-web-app-title" content="내명함만들기">
 <meta property="og:type" content="website">
@@ -23,6 +23,12 @@
   header .wrap{padding:22px 20px 24px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
   .brandline{display:flex;align-items:center;gap:12px}
   .brandmark{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--accent);font-weight:800;letter-spacing:-.03em}
+  .hero-brand{margin:0 0 2px;font-size:12px;font-weight:700;letter-spacing:.02em;color:#9fc0ff}
+  .lead{margin:14px 0 0;font-size:14px;line-height:1.7;color:#c5d3e8;max-width:680px}
+  .hero-list{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;max-width:900px}
+  .hero-list li{position:relative;padding-left:14px;font-size:12.5px;line-height:1.55;color:#a9bad2}
+  .hero-list li::before{content:"";position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:99px;background:var(--accent)}
+  .hero-list strong{display:block;font-size:13px;font-weight:700;color:#fff}
   h1{margin:0;font-size:23px;letter-spacing:-.02em}
   h1 .sub{display:block;margin-top:5px;font-size:13px;font-weight:400;color:#c5d3e8;letter-spacing:0}
   header p{margin:0;font-size:12.5px;color:#a9bad2}
@@ -91,9 +97,19 @@
   <div class="wrap">
     <div class="brandline">
       <span class="brandmark" aria-hidden="true">DC</span>
-      <h1>내명함만들기<span class="sub">역할마다 명함 한 장. 회사 CI로 앞면을 만들고, QR로 뒷면을 채웁니다.</span></h1>
+      <div>
+        <p class="hero-brand">내명함만들기</p>
+        <h1>내 명함을 만드는 앱<span class="sub">역할마다 명함 한 장. 회사 CI로 앞면을 만들고, QR로 뒷면을 채웁니다.</span></h1>
+      </div>
     </div>
     <p>명함은 이 브라우저에만 저장됩니다. 서버·계정 없음.</p>
+    <p class="lead">역할마다 명함을 쉽게 만드는 앱입니다. dual은 "또 다른 나"라는 뜻입니다. 회사 명함과 개인 명함, 여러 역할의 명함을 각각 만듭니다. 만든 명함은 메일 서명과 링크, QR, 연락처 파일로 보냅니다. 받는 사람은 이 앱을 설치하지 않아도 됩니다.</p>
+    <ul class="hero-list">
+      <li><strong>명함 만들기</strong>이름·소속·직함·연락처에 회사 대표색을 더해 명함 한 장을 만듭니다.</li>
+      <li><strong>메일 서명으로 붙이기</strong>QR이 들어간 서명을 한 번 복사해 메일 서명 칸에 붙여넣습니다.</li>
+      <li><strong>QR·연락처 파일로 전달</strong>웹 명함 링크와 QR, .vcf 파일로 보냅니다. 상대는 앱이 필요 없습니다.</li>
+      <li><strong>실제 명함 모양으로 보기</strong>목록에서도 91:55 비율 카드로 앞면 CI와 뒷면 QR을 그대로 봅니다.</li>
+    </ul>
   </div>
 </header>
 
