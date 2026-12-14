@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/card_profile.dart';
+import '../core/clipboard_signature.dart';
 import '../core/logo_image.dart';
+import '../core/signature_builder.dart';
 import 'logo_view.dart';
 import 'notice.dart';
 
@@ -15,6 +17,14 @@ class EditPage extends StatefulWidget {
 
   @override
   State<EditPage> createState() => _EditPageState();
+}
+
+/// 편집 화면이 돌려주는 값. 저장한 명함과, 방금 복사한 서명 안내(있으면).
+class EditOutcome {
+  const EditOutcome({required this.profile, this.message});
+
+  final CardProfile profile;
+  final String? message;
 }
 
 class _FieldSpec {
@@ -113,13 +123,14 @@ class _EditPageState extends State<EditPage> {
     super.dispose();
   }
 
-  void _save() {
+  /// 폼의 값을 명함으로 만든다. 이름이 없으면 안내하고 null.
+  CardProfile? _buildProfile() {
     final name = _controllers['name']!.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('이름을 넣어주세요. 이름은 명함의 필수 항목입니다.')),
       );
-      return;
+      return null;
     }
     final fields = <String, String>{
       for (final _FieldSpec spec in _fields)
@@ -127,9 +138,28 @@ class _EditPageState extends State<EditPage> {
           spec.key: _controllers[spec.key]!.text.trim(),
       if (_logoImage.isNotEmpty) 'logoImage': _logoImage,
     };
-    Navigator.of(
-      context,
-    ).pop(CardProfile(id: widget.profile.id, fields: fields));
+    return CardProfile(id: widget.profile.id, fields: fields);
+  }
+
+  void _save() {
+    final profile = _buildProfile();
+    if (profile == null) return;
+    Navigator.of(context).pop(EditOutcome(profile: profile));
+  }
+
+  /// 저장하고, QR이 든 완성 서명을 바로 클립보드에 넣는다. 한 번의 복사로 끝난다.
+  Future<void> _saveAndCopySignature() async {
+    final profile = _buildProfile();
+    if (profile == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await copySignatureWithFallback(profile);
+    if (!mounted) return;
+    final message = signatureCopyMessage(
+      result,
+      overBudget: isSignatureOverBudget(buildSignatureHtml(profile)),
+    );
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+    Navigator.of(context).pop(EditOutcome(profile: profile, message: message));
   }
 
   /// 갤러리에서 이미지를 고르면 긴 변 512px·200KB 이하로 줄인다.
@@ -284,6 +314,18 @@ class _EditPageState extends State<EditPage> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: _logoBusy ? null : _saveAndCopySignature,
+            icon: const Icon(Icons.mark_email_read_outlined),
+            label: const Text('저장하고 메일 서명 복사 (QR 포함)'),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'QR까지 들어간 완성 서명을 클립보드에 넣습니다. 메일 서명 칸에 붙여넣기만 하면 됩니다. '
+            '서식 복사가 막히는 기기에서는 HTML 코드로 대신 넣고 그 사실을 알려 줍니다.',
+            style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
           ),
         ],
       ),

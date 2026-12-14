@@ -19,6 +19,7 @@ QR 링크와 이메일 서명 HTML로 명함을 전달한다.
 | 명함 여러 장 CRUD (이름·소속·직함·전화·이메일·링크·한 줄 소개) | `lib/ui/library_page.dart`, `lib/ui/edit_page.dart` |
 | QR 링크 (`c.html#<압축 프로필>`, 300바이트 예산, 오류정정 M) | `lib/ui/share_page.dart`, `lib/core/profile_codec.dart` |
 | 이메일 서명 HTML 복사 (4,500바이트 예산) + 텍스트 서명 | `lib/ui/share_page.dart`, `lib/core/signature_builder.dart` |
+| 저장하고 한 번에 QR 포함 서명 복사 (서식 클립보드) | `lib/ui/edit_page.dart`, `lib/ui/library_page.dart`, `lib/core/clipboard_signature.dart` |
 | 연락처 `.vcf` 파일 공유 시트(`share_plus`) + 텍스트 복사 (vCard 3.0 + CRLF + N 필드) | `lib/ui/share_page.dart`, `lib/core/vcard_builder.dart` |
 | JSON 수동 내보내기/가져오기 (서버 동기화 없음) | `lib/ui/backup_page.dart`, `lib/core/backup.dart` |
 | 회사 로고 이미지 (갤러리에서 고르면 긴 변 512px·200KB 이하로 줄여 보관) | `lib/ui/edit_page.dart`, `lib/core/logo_image.dart` |
@@ -37,6 +38,20 @@ QR 링크와 이메일 서명 HTML로 명함을 전달한다.
   넘고 메일 클라이언트가 지우기 때문이다.
 - 로고가 없어도 명함·QR·서명은 그대로 동작한다.
 
+## 메일 서명 한 번에 복사 (QR 포함)
+
+- 명함을 저장할 때 「저장하고 메일 서명 복사 (QR 포함)」를 누르면 끝난다. QR을 따로 저장하거나
+  이미지를 합성하지 않는다. 목록 메뉴와 공유 화면 서명 탭에도 같은 동작이 있다.
+- 서명 속 QR은 공개 이미지 주소(`api.qrserver.com`)의 `<img>`이고, 웹카드 링크로 감싼다.
+  data URI는 메일 클라이언트가 지우므로 쓰지 않는다. QR `<img>`가 막혀도 감싼 링크는 남는다.
+  서명 HTML은 `spec/fixtures/signature-sample.html` 골든과 같은 문자열이다(#16 정본).
+- QR 링크는 300바이트 예산을 지킨다. 넘으면 축약 프로필(소개·SNS·로고·웹사이트 제외)로 만든다.
+- 클립보드에 서식(HTML+텍스트)을 넣으려고 네이티브 채널 `app.dualcard/clipboard`를 쓴다
+  (`MainActivity.kt` 의 `ClipData.newHtmlText`). Flutter 기본 `Clipboard`는 text/plain만 넣는다.
+- 채널이 없거나 실패하면 HTML 코드를 대신 넣고 "HTML 편집 모드에 붙여넣으세요"라고 알린다.
+  그것도 안 되면 "클립보드에 넣지 못했습니다"와 확인할 곳을 알린다. 조용히 실패하지 않는다.
+- QR 이미지 주소를 만들면 웹카드 URL(프로필 포함)이 api.qrserver.com 으로 전송된다. 화면 안내에 적는다.
+
 웹카드 프래그먼트의 짧은 키(`n`·`e`·`o`·`t`·`m`·`p`·`w`·`d`·`s`·`l`·`c`)와
 서명 HTML은 `docs/index.html`의 생성기와 같은 규칙을 쓴다. 그래야 앱에서 만든 링크를
 웹 명함이, 웹에서 만든 링크를 앱이 서로 읽는다.
@@ -46,6 +61,7 @@ QR 링크와 이메일 서명 HTML로 명함을 전달한다.
 - 「링크를 받은 사람은 영원히 봅니다」 + 「전화번호가 바뀌면 새 링크를 만들어 다시 공유」 — QR 탭
 - 「QR과 NFC 태그는 인쇄한 뒤에는 내용을 바꿀 수 없습니다」 — QR 탭
 - 「서명 HTML 4,500바이트 예산」과 초과 시 줄이는 방법 — 서명 탭
+- 「QR은 공개 이미지 주소에서 불러옵니다. 메일이 이미지를 막으면 「명함 열기」 링크를 쓰세요」 — 서명 탭
 - 메일 서비스 이름(예: 네이버)을 「지원」으로 표기하지 않는다. 실제 계정 검증 전에는 제한 값을 단정하지 않는다.
 
 ## 개발
@@ -62,9 +78,10 @@ CI(`.github/workflows/flutter-ci.yml`)는 이 폴더를 `WORKING_DIR`로 잡고
 
 ## 미결·미검증
 
-- 서식 복사(`text/html`+`text/plain` 동시 기록)는 앱에서 안 된다. 웹 편집기에서만 된다. Android `ClipData.newHtmlText` 서식 복사는 실기기에서 Gmail·네이버·Outlook 붙여넣기 깨짐이 확인되면 마이너 업데이트에서 실험.
+- 서식 복사는 `ClipData.newHtmlText` 네이티브 채널로 넣는다. 실기기 Gmail·네이버·Outlook 붙여넣기 결과는 아직 확인하지 않았다(테스트는 채널 호출·폴백 경로만 덮는다).
 - 실기기 공유 시트(카카오톡·주소록·메일 앱으로 `.vcf` 전달)는 아직 확인하지 않았다. 받는 앱이 없거나 공유가 실패하면 연락처 내용 + 웹카드 링크를 복사하는 폴백을 탄다.
 - `share_plus` 는 11.x 로 고정한다. 12.x 이상은 Android Gradle Plugin 8.12.1 이상을 요구하는데 이 프로젝트는 8.11.1 이다(Gradle/AGP 올리기는 별도 작업).
 - 실기기에서 QR 스캔, 메일 서비스별 서명 붙여넣기, 주소록 저장은 아직 확인하지 않았다.
 - 로고 이미지 선택은 `image_picker`(Android 사진 선택기)를 쓴다. 실기기 갤러리에서 직접 확인해야 한다. 테스트는 '고른 파일 바이트 → 리사이즈·인코딩' 경로(`prepareLogo`)만 덮는다.
+- 서명 QR은 외부 이미지 서비스(api.qrserver.com)에 의존한다. 서비스가 응답하지 않으면 QR만 빠지고 링크가 남는다. 실기기 오프라인 동작은 확인하지 않았다.
 - NFC 태그는 v0 범위 밖이다.

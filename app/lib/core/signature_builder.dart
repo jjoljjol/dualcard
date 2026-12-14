@@ -43,12 +43,12 @@ String telDigits(String phone) => phone.replaceAll(RegExp(r'[^+\d]'), '');
 ///
 /// 링크를 그대로 `data` 파라미터로 넘기므로, QR 주소를 만들면 웹카드 URL이
 /// api.qrserver.com 으로 전송된다. 화면 안내에도 이 사실을 적는다.
-String signatureQrImageUrl(CardProfile profile) =>
+String signatureQrImageUrl(String webcardUrl) =>
     '$signatureQrEndpoint'
     '?size=${signatureQrImagePx}x$signatureQrImagePx'
     '&ecc=$signatureQrErrorCorrection'
     '&qzone=$signatureQrQuietZone'
-    '&data=${Uri.encodeComponent(webcardUrlFor(profile))}';
+    '&data=${Uri.encodeComponent(webcardUrl)}';
 
 /// 이메일 서명 HTML. `docs/index.html`의 `buildSignature`와 같은 문자열을 만든다.
 /// 같은지 확인하는 테스트: `app/test/card_identity_test.dart`(골든 파일
@@ -70,8 +70,9 @@ String buildSignatureHtml(CardProfile profile) {
   final sns = safeUrl(profile.sns);
   final logo = safeUrl(profile.logoUrl);
   final accent = brandColorOf(profile.brandColor);
+  // QR과 감싼 링크는 같은 웹카드 주소를 쓴다. 300바이트 초과 여부는 화면이 알린다.
   final cardLink = webcardUrlFor(profile);
-  final qr = signatureQrImageUrl(profile);
+  final qr = signatureQrImageUrl(cardLink);
   final lines = <String>[];
 
   lines.add(
@@ -180,6 +181,8 @@ String buildPlainSignature(CardProfile profile) {
     safeUrl(profile.sns),
   ].where((String v) => v.isNotEmpty).toList();
   if (contacts.isNotEmpty) out.add(contacts.join(' | '));
+  // 이미지가 막힌 메일 클라이언트에서도 명함을 열 수 있게 링크를 남긴다.
+  out.add(webcardUrlFor(profile));
   return out.join('\n');
 }
 

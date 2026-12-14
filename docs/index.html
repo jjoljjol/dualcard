@@ -310,10 +310,10 @@ function webcardUrl(p, abbreviated){
 }
 
 /* 서명에 넣는 QR 이미지 주소. 앱과 같은 규칙(224px, 오류정정 M, 여백 1). */
-function signatureQrUrl(p){
+function signatureQrUrl(webcard){
   return QR_ENDPOINT + '?size=' + QR_IMAGE_PX + 'x' + QR_IMAGE_PX +
     '&ecc=' + QR_ECC + '&qzone=' + QR_QUIET_ZONE +
-    '&data=' + encodeURIComponent(webcardUrl(p, false));
+    '&data=' + encodeURIComponent(webcard);
 }
 
 function buildSignature(p){
@@ -328,8 +328,9 @@ function buildSignature(p){
   var sns = safeUrl(p.sns);
   var logo = safeUrl(p.logoUrl);
   var accent = brandColorOf(p);
+  /* QR과 감싼 링크는 같은 웹카드 주소를 쓴다. 300바이트 초과 여부는 화면이 알린다. */
   var cardLink = webcardUrl(p, false);
-  var qr = signatureQrUrl(p);
+  var qr = signatureQrUrl(cardLink);
   var font = "Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif";
   var lines = [];
 
@@ -376,6 +377,8 @@ function buildPlainSignature(p){
   if(clean(p.intro)) out.push(clean(p.intro));
   var contacts = [clean(p.email), clean(p.phone), safeUrl(p.website), safeUrl(p.sns)].filter(Boolean);
   if(contacts.length) out.push(contacts.join(' | '));
+  /* 이미지가 막힌 메일 클라이언트에서도 명함을 열 수 있게 링크를 남긴다. */
+  out.push(webcardUrl(p, false));
   return out.join('\n');
 }
 

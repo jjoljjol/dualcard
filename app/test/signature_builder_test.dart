@@ -1,6 +1,12 @@
+import 'package:dualcard/core/card_identity.dart' show signatureQrEndpoint;
 import 'package:dualcard/core/card_profile.dart';
+import 'package:dualcard/core/profile_codec.dart'
+    show qrBudgetBytes, utf8Length, webcardUrlFor;
 import 'package:dualcard/core/signature_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// 서명 HTML은 속성값을 escapeHtml로 넣는다. 기대값도 같은 규칙으로 만든다.
+String cardLinkHref(String url) => escapeHtml(url);
 
 void main() {
   final sample = CardProfile(
@@ -97,6 +103,67 @@ void main() {
     final html = buildSignatureHtml(minimal);
     expect(html.contains('mailto:'), isFalse);
     expect(html.contains('tel:'), isFalse);
-    expect(buildPlainSignature(minimal), '홍길동');
+    // 텍스트 서명은 이름 다음에 웹 명함 링크 한 줄만 더 둔다.
+    expect(buildPlainSignature(minimal).split('\n').first, '홍길동');
+  });
+
+  test('서명에 QR 이미지(공개 URL)와 감싼 링크가 들어간다', () {
+    final html = buildSignatureHtml(sample);
+    final cardLink = webcardUrlFor(sample);
+    expect(
+      html.contains('src="https://api.qrserver.com/v1/create-qr-code/?size=224x224'),
+      isTrue,
+    );
+    expect(html.contains('width="112" height="112"'), isTrue);
+    expect(html.contains('alt="웹 명함 QR 코드"'), isTrue);
+    expect(html.contains('href="${cardLinkHref(cardLink)}"'), isTrue);
+    // QR 이미지도 같은 웹카드 주소를 담는다(앱·웹 한 벌, #16 정본).
+    expect(
+      html.contains(
+        Uri.encodeComponent(cardLink),
+      ),
+      isTrue,
+    );
+    expect(html.contains('data:'), isFalse);
+    expect(html.contains(signatureQrEndpoint), isTrue);
+  });
+
+  test('300바이트를 넘는 명함도 서명이 성립하고, 축약 링크는 예산 안에 든다', () {
+    // #16 정본은 서명 QR에 전체 링크를 쓴다(골든). 예산 초과는 화면이 알리고,
+    // 인쇄·QR용 축약 링크는 profile_codec의 축약 규칙이 만든다.
+    final long = CardProfile(
+      id: 'long',
+      fields: <String, String>{
+        'name': '홍길동',
+        'org': '(주)예시테크',
+        'title': '제품팀 리더',
+        'email': 'gildong@example.com',
+        'phone': '010-0000-0000',
+        'website': 'https://example.com/very/long/path/that/keeps/going',
+        'intro': '가' * 200,
+        'sns': 'https://example.com/@gildong',
+      },
+    );
+    expect(utf8Length(webcardUrlFor(long)), greaterThan(qrBudgetBytes));
+    expect(
+      utf8Length(webcardUrlFor(long, abbreviated: true)),
+      lessThanOrEqualTo(qrBudgetBytes),
+    );
+    // 긴 링크는 서명 HTML을 4,500바이트 위로 밀어 올린다(링크+QR에 두 번 들어간다).
+    // 그래도 서명은 텍스트로 성립하고, 화면이 초과를 알린다.
+    final html = buildSignatureHtml(long);
+    expect(html.contains('data:'), isFalse);
+    expect(html.contains('홍길동'), isTrue);
+  });
+
+  test('QR이 들어가도 서명은 4,500바이트 이하다', () {
+    final html = buildSignatureHtml(sample);
+    expect(signatureBytes(html), lessThanOrEqualTo(signatureBudgetBytes));
+    expect(html.contains('alt="웹 명함 QR 코드"'), isTrue);
+  });
+
+  test('텍스트 서명 마지막 줄은 웹 명함 링크다', () {
+    final lines = buildPlainSignature(sample).split('\n');
+    expect(lines.last, webcardUrlFor(sample));
   });
 }

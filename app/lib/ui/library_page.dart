@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../core/app_info.dart';
 import '../core/card_profile.dart';
+import '../core/clipboard_signature.dart';
+import '../core/signature_builder.dart';
 import '../data/profile_store.dart';
 import 'backup_page.dart';
 import 'edit_page.dart';
@@ -23,35 +25,64 @@ class LibraryPage extends StatelessWidget {
   static String newId() => 'p-${DateTime.now().microsecondsSinceEpoch}';
 
   Future<void> _addProfile(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
     final draft = CardProfile(
       id: newId(),
       fields: <String, String>{'label': '새 명함'},
     );
-    final created = await Navigator.of(context).push<CardProfile>(
-      MaterialPageRoute<CardProfile>(
+    final outcome = await Navigator.of(context).push<EditOutcome>(
+      MaterialPageRoute<EditOutcome>(
         builder: (_) => EditPage(profile: draft, isNew: true),
       ),
     );
-    if (created == null) return;
+    if (outcome == null) return;
+    final created = outcome.profile;
     await onChanged(
       library.copyWith(
         profiles: <CardProfile>[...library.profiles, created],
         activeId: created.id,
       ),
     );
+    _showOutcome(messenger, outcome);
   }
 
   Future<void> _openEditor(BuildContext context, CardProfile profile) async {
-    final updated = await Navigator.of(context).push<CardProfile>(
-      MaterialPageRoute<CardProfile>(
+    final messenger = ScaffoldMessenger.of(context);
+    final outcome = await Navigator.of(context).push<EditOutcome>(
+      MaterialPageRoute<EditOutcome>(
         builder: (_) => EditPage(profile: profile),
       ),
     );
-    if (updated == null) return;
+    if (outcome == null) return;
+    final updated = outcome.profile;
     final profiles = library.profiles
         .map((CardProfile p) => p.id == updated.id ? updated : p)
         .toList(growable: false);
     await onChanged(library.copyWith(profiles: profiles, activeId: updated.id));
+    _showOutcome(messenger, outcome);
+  }
+
+  /// 저장 직후 서명을 복사했다면 그 결과를 목록 화면에서 알려 준다.
+  void _showOutcome(ScaffoldMessengerState messenger, EditOutcome outcome) {
+    final message = outcome.message;
+    if (message == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// 목록에서 바로 QR 포함 서명을 복사한다. 편집 화면을 거치지 않는다.
+  Future<void> _copySignature(BuildContext context, CardProfile profile) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await copySignatureWithFallback(profile);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          signatureCopyMessage(
+            result,
+            overBudget: isSignatureOverBudget(buildSignatureHtml(profile)),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openShare(BuildContext context, CardProfile profile) async {
@@ -139,6 +170,7 @@ class LibraryPage extends StatelessWidget {
               onTap: () => _openShare(context, profile),
               onEdit: () => _openEditor(context, profile),
               onShare: () => _openShare(context, profile),
+              onCopySignature: () => _copySignature(context, profile),
               onDelete: () => _delete(context, profile),
             ),
             const SizedBox(height: 12),
@@ -155,6 +187,7 @@ class _ProfileCard extends StatelessWidget {
     required this.onTap,
     required this.onEdit,
     required this.onShare,
+    required this.onCopySignature,
     required this.onDelete,
   });
 
@@ -162,6 +195,7 @@ class _ProfileCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onShare;
+  final VoidCallback onCopySignature;
   final VoidCallback onDelete;
 
   @override
@@ -257,6 +291,8 @@ class _ProfileCard extends StatelessWidget {
                 tooltip: '명함 메뉴',
                 onSelected: (String value) {
                   switch (value) {
+                    case 'signature':
+                      onCopySignature();
                     case 'share':
                       onShare();
                     case 'edit':
@@ -267,6 +303,10 @@ class _ProfileCard extends StatelessWidget {
                 },
                 itemBuilder: (BuildContext context) =>
                     const <PopupMenuEntry<String>>[
+                      PopupMenuItem<String>(
+                        value: 'signature',
+                        child: Text('메일 서명 복사 (QR 포함)'),
+                      ),
                       PopupMenuItem<String>(
                         value: 'share',
                         child: Text('공유 (QR·서명)'),
