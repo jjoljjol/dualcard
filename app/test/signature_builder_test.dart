@@ -1,3 +1,4 @@
+import 'package:dualcard/core/card_identity.dart' show signatureQrEndpoint;
 import 'package:dualcard/core/card_profile.dart';
 import 'package:dualcard/core/profile_codec.dart'
     show qrBudgetBytes, utf8Length, webcardUrlFor;

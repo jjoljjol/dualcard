@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/card_identity.dart' show signatureQrDisplayPx;
 import '../core/card_profile.dart';
 import '../core/clipboard_signature.dart';
 import '../core/profile_codec.dart';
@@ -376,8 +377,8 @@ class _SignatureTab extends StatelessWidget {
                 // 서명에 실제로 들어가는 QR 미리보기. 네트워크가 막히면 이유를 보여준다.
                 Image.network(
                   qr.imageUrl,
-                  width: qrSignaturePx.toDouble(),
-                  height: qrSignaturePx.toDouble(),
+                  width: signatureQrDisplayPx.toDouble(),
+                  height: signatureQrDisplayPx.toDouble(),
                   errorBuilder: (_, _, _) => Text(
                     'QR 이미지를 불러오지 못했습니다. 서명에는 링크만 들어갑니다.',
                     style: theme.textTheme.bodySmall?.copyWith(
