@@ -7,11 +7,11 @@ import 'notice.dart';
 
 /// 명함 디자인 만들기(Android).
 ///
-/// 프리셋 8종을 미리보기 썰네일로 고르고, 강조색 2개·정렬을 바꿔다. 앞·뒤 시안이 바로 바뀐다.
+/// 프리셋 8종을 미리보기 썸네일로 고르고, 강조색 2개·정렬을 바꾼다. 앞·뒤 시안이 바로 바뀐다.
 /// 저장하면 프로필 JSON에 `designPreset`·`designAccent`·`designAccent2`·`designAlign` 이 들어간다.
 /// 키와 값은 웹(`docs/index.html`, `docs/design.js`)과 같다. 프리셋 정본은 `docs/design-presets.json`.
 ///
-/// 이 화면은 미리보기·저장까지다. PNG·PDF 인쇄 파일은 웹에서 저장한다.
+/// 이 화면은 미리보기·저장까지다. PNG·PDF 인쇄 파일은 웹에서 저장한다(다음 단계에서 앱으로 옮긴다).
 class DesignPage extends StatefulWidget {
   const DesignPage({super.key, required this.profile});
 
@@ -85,7 +85,7 @@ class _DesignPageState extends State<DesignPage> {
 
   void _choosePreset(String id) {
     setState(() {
-      // 프리셋을 바꾸면 그 프리셋의 색·정렬을 쓴다. 따로 바꿨 색은 지운다다.
+      // 프리셋을 바꾸면 그 프리셋의 색·정렬을 쓴다. 따로 바꾼 색은 지운다.
       _preset = id;
       _accent = '';
       _accent2 = '';
@@ -113,7 +113,7 @@ class _DesignPageState extends State<DesignPage> {
         children: <Widget>[
           const NoticeBox(
             text:
-                '웹과 같은 프리셋 값을 쌁니다. 저장하면 목록 카드와 공유한 웹 명함에도 같은 디자인이 보입니다.',
+                '웹과 같은 프리셋 값을 씁니다. 저장하면 목록 카드와 공유한 웹 명함에도 같은 디자인이 보입니다.',
           ),
           const SizedBox(height: 16),
           Text('스타일 8종', style: theme.textTheme.titleSmall),
