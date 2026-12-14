@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'card_identity.dart' show brandAccent, brandColorOf;
 import 'card_profile.dart';
 
 /// 웹 명함 페이지의 기준 주소. 링크 형식은 `docs/c.html#<압축 프로필>`이다.
 ///
 /// GitHub Pages(main / docs)로 배포되는 주소라 앱 안에 고정한다.
+/// 웹 편집기와 서명 QR도 같은 주소를 쓴다(`docs/card-identity.json`).
 const String webcardBaseUrl = 'https://jjoljjol.github.io/dualcard/c.html';
 
 /// QR 페이로드 목표 상한(바이트). `spec/webcard-spec.md` §2.
@@ -22,6 +24,7 @@ const Map<String, String> shortKeys = <String, String>{
   'intro': 'd',
   'sns': 's',
   'logoUrl': 'l',
+  'brandColor': 'c',
 };
 
 /// 축약 프로필에서 빼는 필드(spec §2). 남는 것은 이름·소속·직함·이메일·전화다.
@@ -44,6 +47,8 @@ String encodeProfileFragment(CardProfile profile, {bool abbreviated = false}) {
   shortKeys.forEach((String field, String key) {
     if (abbreviated && abbreviatedOmittedFields.contains(field)) return;
     final value = profile.value(field);
+    // 기본 CI 색은 링크에 싣지 않는다. 값이 같으면 QR 페이로드만 늘어난다.
+    if (field == 'brandColor' && brandColorOf(value) == brandAccent) return;
     if (value.isNotEmpty) short[key] = value;
   });
   final bytes = utf8.encode(jsonEncode(short));
