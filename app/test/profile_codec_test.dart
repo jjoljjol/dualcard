@@ -85,6 +85,36 @@ void main() {
     );
   });
 
+  test('로고는 링크에 작은 미리보기만 싣고 원본 이미지는 싣지 않는다', () {
+    final withLogo = CardProfile(
+      id: 'p3',
+      fields: const <String, String>{
+        'name': '홍길동',
+        'org': '(주)예시테크',
+        'logoImage': 'data:image/jpeg;base64,AAAA',
+        'logoThumb': 'data:image/jpeg;base64,BBBB',
+      },
+    );
+    final full = decodeProfileFragment(encodeProfileFragment(withLogo));
+    expect(full['logoThumb'], 'data:image/jpeg;base64,BBBB');
+    expect(full.containsKey('logoImage'), isFalse);
+
+    final shortened = decodeProfileFragment(
+      encodeProfileFragment(withLogo, abbreviated: true),
+    );
+    expect(shortened.containsKey('logoThumb'), isFalse);
+
+    // 원본 이미지가 링크 길이에 더해지지 않는다.
+    final withoutLogo = CardProfile(
+      id: 'p4',
+      fields: const <String, String>{'name': '홍길동', 'org': '(주)예시테크'},
+    );
+    expect(
+      utf8Length(webcardUrlFor(withLogo, abbreviated: true)),
+      utf8Length(webcardUrlFor(withoutLogo, abbreviated: true)),
+    );
+  });
+
   test('읽을 수 없는 링크는 FormatException', () {
     expect(() => decodeProfileFragment(''), throwsFormatException);
     expect(() => decodeProfileFragment('   '), throwsFormatException);
