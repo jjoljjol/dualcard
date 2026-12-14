@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'core/app_info.dart';
 import 'data/profile_store.dart';
 import 'ui/library_page.dart';
 
@@ -47,7 +48,7 @@ class _DualCardAppState extends State<DualCardApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'DualCard',
+      title: appDisplayName,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),

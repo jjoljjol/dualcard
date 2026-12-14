@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'card_profile.dart';
+import 'logo_image.dart' show logoThumbMaxDataUrlChars;
 
 /// 웹 명함 페이지의 기준 주소. 링크 형식은 `docs/c.html#<압축 프로필>`이다.
 ///
@@ -11,6 +12,10 @@ const String webcardBaseUrl = 'https://jjoljjol.github.io/dualcard/c.html';
 const int qrBudgetBytes = 300;
 
 /// 짧은 키. `docs/index.html`·`docs/c.html`과 같아야 링크가 서로 호환된다.
+///
+/// `logoImage`(고른 이미지 원본, 최대 200KB)는 여기에 없다. 링크에 넣으면
+/// QR 페이로드가 넘치므로, 링크에는 [logoThumbMaxDataUrlChars]자 이하인
+/// `logoThumb`(`g`)만 싣는다.
 const Map<String, String> shortKeys = <String, String>{
   'name': 'n',
   'englishName': 'e',
@@ -22,6 +27,7 @@ const Map<String, String> shortKeys = <String, String>{
   'intro': 'd',
   'sns': 's',
   'logoUrl': 'l',
+  'logoThumb': 'g',
 };
 
 /// 축약 프로필에서 빼는 필드(spec §2). 남는 것은 이름·소속·직함·이메일·전화다.
@@ -30,6 +36,7 @@ const List<String> abbreviatedOmittedFields = <String>[
   'intro',
   'sns',
   'logoUrl',
+  'logoThumb',
   'website',
 ];
 

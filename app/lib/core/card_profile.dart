@@ -25,6 +25,8 @@ class CardProfile {
     'intro',
     'sns',
     'logoUrl',
+    'logoImage',
+    'logoThumb',
   ];
 
   final String id;
@@ -54,7 +56,19 @@ class CardProfile {
   String get website => value('website');
   String get intro => value('intro');
   String get sns => value('sns');
+
+  /// 공개 로고 URL. 이메일 서명 HTML이 이 주소를 쓴다.
   String get logoUrl => value('logoUrl');
+
+  /// 고른 회사 로고 이미지(`data:image/jpeg;base64,...`). 기기에만 보관한다.
+  /// 웹카드 링크(프래그먼트)에는 넣지 않는다(길이 때문).
+  String get logoImage => value('logoImage');
+
+  /// 공유 링크에 싣는 작은 로고 미리보기. 짧은 키 `g` 로 들어간다.
+  String get logoThumb => value('logoThumb');
+
+  bool get hasLogo =>
+      logoImage.isNotEmpty || logoThumb.isNotEmpty || logoUrl.isNotEmpty;
 
   /// 이름은 명함의 필수 조건이다(spec §5).
   bool get hasName => name.isNotEmpty;
