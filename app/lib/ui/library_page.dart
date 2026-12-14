@@ -6,8 +6,8 @@ import '../core/clipboard_signature.dart';
 import '../core/signature_builder.dart';
 import '../data/profile_store.dart';
 import 'backup_page.dart';
+import 'card_preview.dart';
 import 'edit_page.dart';
-import 'logo_view.dart';
 import 'notice.dart';
 import 'share_page.dart';
 
@@ -164,17 +164,20 @@ class LibraryPage extends StatelessWidget {
                 '옮길 때는 JSON 내보내기·가져오기를 쓰세요.',
           ),
           const SizedBox(height: 16),
-          for (final CardProfile profile in library.profiles) ...<Widget>[
-            _ProfileCard(
-              profile: profile,
-              onTap: () => _openShare(context, profile),
-              onEdit: () => _openEditor(context, profile),
-              onShare: () => _openShare(context, profile),
-              onCopySignature: () => _copySignature(context, profile),
-              onDelete: () => _delete(context, profile),
-            ),
-            const SizedBox(height: 12),
-          ],
+          if (library.profiles.isEmpty)
+            const EmptyCardsNotice()
+          else
+            for (final CardProfile profile in library.profiles) ...<Widget>[
+              _ProfileCard(
+                profile: profile,
+                onTap: () => _openShare(context, profile),
+                onEdit: () => _openEditor(context, profile),
+                onShare: () => _openShare(context, profile),
+                onCopySignature: () => _copySignature(context, profile),
+                onDelete: () => _delete(context, profile),
+              ),
+              const SizedBox(height: 12),
+            ],
         ],
       ),
     );
@@ -201,120 +204,82 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final contacts = <String>[
-      if (profile.email.isNotEmpty) profile.email,
-      if (profile.phone.isNotEmpty) profile.phone,
-    ].join(' · ');
 
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              // 로고가 있으면 아바타 대신 로고를 보여준다. 로고가 없으면 지금처럼 글자.
-              if (profile.logoImage.isNotEmpty)
-                LogoView(
-                  dataUrl: profile.logoImage,
-                  height: 40,
-                  maxWidth: 84,
-                )
-              else
-                CircleAvatar(
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Text(
-                    profile.displayName.substring(0, 1),
-                    style: TextStyle(
-                      color: theme.colorScheme.onPrimaryContainer,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  // 생성한 명함 모습 그대로(91:55) 축소해 보여준다.
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (BuildContext context, BoxConstraints limits) =>
+                          CardPreview(profile: profile, width: limits.maxWidth),
                     ),
                   ),
-                ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Wrap(
-                      spacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: <Widget>[
-                        Text(
-                          profile.displayName,
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        if (profile.label.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Text(
-                              profile.label,
-                              style: theme.textTheme.labelSmall,
-                            ),
+                  PopupMenuButton<String>(
+                    tooltip: '명함 메뉴',
+                    onSelected: (String value) {
+                      switch (value) {
+                        case 'signature':
+                          onCopySignature();
+                        case 'share':
+                          onShare();
+                        case 'edit':
+                          onEdit();
+                        case 'delete':
+                          onDelete();
+                      }
+                    },
+                    itemBuilder: (BuildContext context) =>
+                        const <PopupMenuEntry<String>>[
+                          PopupMenuItem<String>(
+                            value: 'signature',
+                            child: Text('메일 서명 복사 (QR 포함)'),
                           ),
-                      ],
-                    ),
-                    if (profile.roleLine.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 2),
-                      Text(profile.roleLine, style: theme.textTheme.bodyMedium),
-                    ],
-                    if (contacts.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 4),
-                      Text(
-                        contacts,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    if (!profile.hasName) ...<Widget>[
-                      const SizedBox(height: 4),
-                      Text(
-                        '이름이 없습니다. 명함으로 공유하려면 이름을 넣어주세요.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.error,
-                        ),
-                      ),
-                    ],
-                  ],
+                          PopupMenuItem<String>(
+                            value: 'share',
+                            child: Text('공유 (QR·서명)'),
+                          ),
+                          PopupMenuItem<String>(value: 'edit', child: Text('편집')),
+                          PopupMenuItem<String>(value: 'delete', child: Text('삭제')),
+                        ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // 카드 아래에는 이름·역할만 짧게 붙인다. 상세 정보는 카드를 눌러 연 상세 화면에 있다.
+              Text(
+                profile.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall,
+              ),
+              if (profile.roleLine.isNotEmpty)
+                Text(
+                  profile.roleLine,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              PopupMenuButton<String>(
-                tooltip: '명함 메뉴',
-                onSelected: (String value) {
-                  switch (value) {
-                    case 'signature':
-                      onCopySignature();
-                    case 'share':
-                      onShare();
-                    case 'edit':
-                      onEdit();
-                    case 'delete':
-                      onDelete();
-                  }
-                },
-                itemBuilder: (BuildContext context) =>
-                    const <PopupMenuEntry<String>>[
-                      PopupMenuItem<String>(
-                        value: 'signature',
-                        child: Text('메일 서명 복사 (QR 포함)'),
-                      ),
-                      PopupMenuItem<String>(
-                        value: 'share',
-                        child: Text('공유 (QR·서명)'),
-                      ),
-                      PopupMenuItem<String>(value: 'edit', child: Text('편집')),
-                      PopupMenuItem<String>(value: 'delete', child: Text('삭제')),
-                    ],
-              ),
+              if (!profile.hasName) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  '이름이 없습니다. 명함으로 공유하려면 이름을 넣어주세요.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
