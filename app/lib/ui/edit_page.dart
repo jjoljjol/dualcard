@@ -81,6 +81,14 @@ const List<_FieldSpec> _fields = <_FieldSpec>[
         '누구나 열 수 있는 공개 이미지 주소만 쓰세요. 권장 120×40px. '
         '이미지가 막혀도 이름·연락처는 텍스트로 남습니다.',
   ),
+  _FieldSpec(
+    'brandColor',
+    '회사 대표색 (CI) (선택)',
+    hint: '#2f6bff',
+    helper:
+        '6자리 16진수로 씁니다. 명함 앞면 띠와 서명 강조선 색입니다. '
+        '비우면 기본 파랑(#2f6bff)입니다.',
+  ),
 ];
 
 class _EditPageState extends State<EditPage> {

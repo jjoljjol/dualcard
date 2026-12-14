@@ -1,13 +1,11 @@
+import 'card_identity.dart';
 import 'card_profile.dart';
-import 'profile_codec.dart' show utf8Length;
+import 'profile_codec.dart' show utf8Length, webcardUrlFor;
 
 /// 서명 HTML 예산(UTF-8 바이트). `spec/signature-spec.md` §1.
 ///
 /// 메일 서비스별 실제 제한은 아직 검증되지 않았다. 여유를 둔 상한으로만 쓴다.
 const int signatureBudgetBytes = 4500;
-
-const String _fontFamily =
-    "Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif";
 
 String _clean(String? value) => (value ?? '').trim();
 
@@ -41,7 +39,20 @@ String displayUrl(String url) => url
 /// `tel:` 링크용 숫자. `+`와 숫자만 남긴다.
 String telDigits(String phone) => phone.replaceAll(RegExp(r'[^+\d]'), '');
 
+/// 서명에 넣는 QR 이미지 주소. `docs/index.html`의 `signatureQrUrl`와 같은 규칙이다.
+///
+/// 링크를 그대로 `data` 파라미터로 넘기므로, QR 주소를 만들면 웹카드 URL이
+/// api.qrserver.com 으로 전송된다. 화면 안내에도 이 사실을 적는다.
+String signatureQrImageUrl(CardProfile profile) =>
+    '$signatureQrEndpoint'
+    '?size=${signatureQrImagePx}x$signatureQrImagePx'
+    '&ecc=$signatureQrErrorCorrection'
+    '&qzone=$signatureQrQuietZone'
+    '&data=${Uri.encodeComponent(webcardUrlFor(profile))}';
+
 /// 이메일 서명 HTML. `docs/index.html`의 `buildSignature`와 같은 문자열을 만든다.
+/// 같은지 확인하는 테스트: `app/test/card_identity_test.dart`(골든 파일
+/// `spec/fixtures/signature-sample.html`, 생성 `scripts/card-identity.mjs`).
 ///
 /// 인라인 스타일 `<table>` 하나와 Outlook 조건부 주석만 쓴다.
 /// `<style>`·flex·grid·웹폰트·data URI는 넣지 않는다.
@@ -58,16 +69,19 @@ String buildSignatureHtml(CardProfile profile) {
   final website = safeUrl(profile.website);
   final sns = safeUrl(profile.sns);
   final logo = safeUrl(profile.logoUrl);
+  final accent = brandColorOf(profile.brandColor);
+  final cardLink = webcardUrlFor(profile);
+  final qr = signatureQrImageUrl(profile);
   final lines = <String>[];
 
   lines.add(
-    '<!--[if mso]><table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0">'
-    '<tr><td style="font-family:$_fontFamily;"><![endif]-->',
+    '<!--[if mso]><table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0">'
+    '<tr><td style="font-family:$signatureFontFamily;"><![endif]-->',
   );
   lines.add(
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
     'style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;'
-    'font-family:$_fontFamily;color:#17202b;">',
+    'font-family:$signatureFontFamily;color:$brandInk;">',
   );
   lines.add('<tr>');
 
@@ -80,11 +94,12 @@ String buildSignatureHtml(CardProfile profile) {
   }
 
   lines.add(
-    '<td valign="top" style="border-left:3px solid #2563eb;padding:2px 0 2px 14px;">',
+    '<td valign="top" style="border-left:'
+    '${signatureAccentBarPx}px solid $accent;padding:2px 0 2px 14px;">',
   );
   lines.add(
-    '<div style="font-size:18px;line-height:24px;font-weight:bold;color:#17202b;">$name'
-    '${englishName.isNotEmpty ? ' <span style="font-size:13px;font-weight:normal;color:#5b6b7c;">$englishName</span>' : ''}'
+    '<div style="font-size:18px;line-height:24px;font-weight:bold;color:$brandInk;">$name'
+    '${englishName.isNotEmpty ? ' <span style="font-size:13px;font-weight:normal;color:$brandMuted;">$englishName</span>' : ''}'
     '</div>',
   );
 
@@ -99,29 +114,29 @@ String buildSignatureHtml(CardProfile profile) {
   }
   if (intro.isNotEmpty) {
     lines.add(
-      '<div style="font-size:13px;line-height:19px;color:#5b6b7c;padding-top:4px;">$intro</div>',
+      '<div style="font-size:13px;line-height:19px;color:$brandMuted;padding-top:4px;">$intro</div>',
     );
   }
 
   final contacts = <String>[];
   if (email.isNotEmpty) {
     contacts.add(
-      '<a href="mailto:${escapeHtml(email)}" style="color:#2563eb;text-decoration:none;">${escapeHtml(email)}</a>',
+      '<a href="mailto:${escapeHtml(email)}" style="color:$accent;text-decoration:none;">${escapeHtml(email)}</a>',
     );
   }
   if (phone.isNotEmpty) {
     contacts.add(
-      '<a href="tel:${escapeHtml(telDigits(phone))}" style="color:#2563eb;text-decoration:none;">${escapeHtml(phone)}</a>',
+      '<a href="tel:${escapeHtml(telDigits(phone))}" style="color:$accent;text-decoration:none;">${escapeHtml(phone)}</a>',
     );
   }
   if (website.isNotEmpty) {
     contacts.add(
-      '<a href="${escapeHtml(website)}" style="color:#2563eb;text-decoration:none;">${escapeHtml(displayUrl(website))}</a>',
+      '<a href="${escapeHtml(website)}" style="color:$accent;text-decoration:none;">${escapeHtml(displayUrl(website))}</a>',
     );
   }
   if (sns.isNotEmpty) {
     contacts.add(
-      '<a href="${escapeHtml(sns)}" style="color:#2563eb;text-decoration:none;">SNS</a>',
+      '<a href="${escapeHtml(sns)}" style="color:$accent;text-decoration:none;">SNS</a>',
     );
   }
   if (contacts.isNotEmpty) {
@@ -131,7 +146,16 @@ String buildSignatureHtml(CardProfile profile) {
     );
   }
 
-  lines.add('</td></tr></table>');
+  lines.add('</td>');
+  lines.add(
+    '<td valign="top" style="padding:2px 0 0 18px;">'
+    '<a href="${escapeHtml(cardLink)}" style="text-decoration:none;">'
+    '<img src="${escapeHtml(qr)}" width="$signatureQrDisplayPx" '
+    'height="$signatureQrDisplayPx" alt="웹 명함 QR 코드" '
+    'style="display:block;border:0;outline:none;text-decoration:none;"></a>'
+    '<div style="font-size:11px;line-height:15px;color:$brandMuted;padding-top:4px;text-align:center;">웹 명함</div></td>',
+  );
+  lines.add('</tr></table>');
   lines.add('<!--[if mso]></td></tr></table><![endif]-->');
   return lines.join('\n');
 }
