@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DualCard — 멀티 명함 · 이메일 서명</title>
+<title>내명함만들기 — 멀티 명함 · 이메일 서명</title>
 <meta name="description" content="본캐·부캐 명함을 나눠 관리하고, 이메일 서명 HTML과 공개 웹 명함을 만드는 정적 웹앱">
+<meta name="application-name" content="내명함만들기">
+<meta name="apple-mobile-web-app-title" content="내명함만들기">
 <meta property="og:type" content="website">
-<meta property="og:title" content="DualCard 웹 명함">
-<meta property="og:description" content="DualCard로 만든 웹 명함입니다.">
+<meta property="og:title" content="내명함만들기 웹 명함">
+<meta property="og:description" content="내명함만들기로 만든 웹 명함입니다.">
 <style>
   :root{--ink:#17202b;--muted:#5b6b7c;--line:#d9e1ea;--accent:#2563eb;--accent-dark:#1d4ed8;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--bg:#eef2f7;--card:#fff}
   *{box-sizing:border-box}
@@ -47,6 +49,9 @@
   details{margin-top:14px}
   summary{cursor:pointer;font-size:13px;color:var(--muted)}
   details textarea{margin-top:8px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;min-height:120px}
+  .logobox{display:flex;gap:12px;align-items:center;margin-top:8px;border:1px solid var(--line);border-radius:9px;padding:8px;background:#fff}
+  .logobox[hidden]{display:none}
+  .logobox img{display:block;max-width:160px;max-height:56px}
   .linkbox{word-break:break-all;background:#f7fafc;border:1px solid var(--line);border-radius:9px;padding:11px;font-size:12px;line-height:1.6}
   .qr{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-top:14px}
   #qrcode{width:196px;height:196px;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:10px}
@@ -59,7 +64,7 @@
 <body>
 <header>
   <div class="wrap">
-    <h1>DualCard<span class="sub">본캐·부캐 명함을 나눠 관리하고, 이메일 서명과 웹 명함을 만듭니다. 프로필은 이 브라우저에만 저장됩니다.</span></h1>
+    <h1>내명함만들기<span class="sub">본캐·부캐 명함을 나눠 관리하고, 이메일 서명과 웹 명함을 만듭니다. 프로필은 이 브라우저에만 저장됩니다.</span></h1>
   </div>
 </header>
 
@@ -101,7 +106,15 @@
 
       <label for="f-logoUrl">로고 URL (선택)</label>
       <input id="f-logoUrl" data-field="logoUrl" type="url" placeholder="https://example.com/logo.png">
-      <p class="hint">로고는 누구나 열 수 있는 공개 고정 URL의 이미지여야 합니다. 권장 크기 120×40px. 서명에 이미지를 넣어도 이름·연락처는 텍스트로 남습니다.</p>
+      <p class="hint">이메일 서명에 넣을 로고 주소입니다. 누구나 열 수 있는 공개 고정 URL이어야 합니다. 권장 크기 120×40px. 서명에 이미지를 넣어도 이름·연락처는 텍스트로 남습니다.</p>
+
+      <label for="f-logoFile">회사 로고 이미지 (선택)</label>
+      <input id="f-logoFile" type="file" accept="image/jpeg,image/png">
+      <div class="logobox" id="logoBox" hidden>
+        <img id="logoImg" alt="고른 회사 로고 미리보기">
+        <button type="button" id="removeLogo">로고 지우기</button>
+      </div>
+      <p class="hint" id="logoStatus">JPEG·PNG를 고르면 긴 변 512px·200KB 이하로 줄여 이 브라우저에 저장합니다. 로고 이미지는 공유 웹카드에 작은 미리보기로만 실리고, 축약 프로필에서는 빠집니다. 로고가 없어도 명함은 그대로 동작합니다.</p>
 
       <div class="row">
         <button type="button" id="addProfile">+ 프로필 추가</button>
@@ -165,7 +178,7 @@
   </div>
 
   <footer>
-    DualCard Track A (정적 웹앱) · 프로필은 브라우저 localStorage에만 저장되고, 웹카드는 URL 프래그먼트(#)에만 담깁니다. 서버 저장은 없습니다.
+    내명함만들기 Track A (정적 웹앱) · 프로필은 브라우저 localStorage에만 저장되고, 웹카드는 URL 프래그먼트(#)에만 담깁니다. 서버 저장은 없습니다.
   </footer>
 </main>
 
@@ -195,6 +208,84 @@ function safeUrl(v){
 
 function displayUrl(u){ return u.replace(/^https?:\/\//i,'').replace(/\/$/,''); }
 function byteLength(s){ return new TextEncoder().encode(s).length; }
+
+/* ---------- 회사 로고 이미지 (로컬 파일 → 리사이즈 → data URL) ---------- */
+var LOGO_MAX_EDGE = 512;        /* 긴 변 */
+var LOGO_MAX_BYTES = 200 * 1024; /* 줄인 뒤 상한 */
+var LOGO_THUMB_MAX_CHARS = 700;  /* 공유 링크에 싱는 미리보기 상한(문자) */
+
+/* 고른 파일을 읽어 Image로 만든다. 읽지 못하면 reject. */
+function loadImageFile(file){
+  return new Promise(function(resolve, reject){
+    var url = URL.createObjectURL(file);
+    var image = new Image();
+    image.onload = function(){ resolve({ image: image, url: url }); };
+    image.onerror = function(){
+      URL.revokeObjectURL(url);
+      reject(new Error('이미지를 읽을 수 없습니다. JPEG 또는 PNG 파일을 골라주세요.'));
+    };
+    image.src = url;
+  });
+}
+
+/* 긴 변을 maxEdge 이하로 줄인 캔버스. 투명 배경은 흰색으로 채운다. */
+function fitCanvas(image, maxEdge){
+  var w = image.naturalWidth || image.width;
+  var h = image.naturalHeight || image.height;
+  var longEdge = Math.max(w, h);
+  var scale = longEdge > maxEdge ? maxEdge / longEdge : 1;
+  var cw = Math.max(1, Math.round(w * scale));
+  var ch = Math.max(1, Math.round(h * scale));
+  var canvas = document.createElement('canvas');
+  canvas.width = cw; canvas.height = ch;
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.drawImage(image, 0, 0, cw, ch);
+  return canvas;
+}
+
+/* 품질을 낮춰 가며 JPEG data URL을 만든다. 상한을 넘으면 null. */
+function jpegUnder(canvas, maxBytes, maxChars){
+  var qualities = [0.85, 0.75, 0.65, 0.5, 0.4, 0.3, 0.2];
+  for(var i = 0; i < qualities.length; i++){
+    var url = canvas.toDataURL('image/jpeg', qualities[i]);
+    var fitsBytes = maxBytes == null || url.length <= maxBytes * 1.37;
+    var fitsChars = maxChars == null || url.length <= maxChars;
+    if(fitsBytes && fitsChars) return url;
+  }
+  return null;
+}
+
+/* 링크에 실을 작은 미리보기. 단색이 많은 로고는 PNG가 작다. 상한을 넘으면 null. */
+function thumbUnder(canvas, maxChars){
+  var png = canvas.toDataURL('image/png');
+  if(png.length <= maxChars) return png;
+  return jpegUnder(canvas, null, maxChars);
+}
+
+/* 파일 → { imageUrl: 보관용, thumbUrl: 링크용 }. 읽지 못하면 Error. */
+function prepareLogoFile(file){
+  return loadImageFile(file).then(function(loaded){
+    try{
+      var imageUrl = jpegUnder(fitCanvas(loaded.image, LOGO_MAX_EDGE), LOGO_MAX_BYTES, null);
+      if(!imageUrl) throw new Error('로고를 200KB 이하로 줄이지 못했습니다. 더 단순한 이미지를 써주세요.');
+      var thumbUrl = '';
+      var edges = [96, 72, 56, 40, 32, 24];
+      for(var i = 0; i < edges.length && !thumbUrl; i++){
+        thumbUrl = thumbUnder(fitCanvas(loaded.image, edges[i]), LOGO_THUMB_MAX_CHARS) || '';
+      }
+      return { imageUrl: imageUrl, thumbUrl: thumbUrl };
+    } finally {
+      URL.revokeObjectURL(loaded.url);
+    }
+  });
+}
+
+function safeImageDataUrl(v){
+  var s = clean(v);
+  return /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
+}
 
 function buildSignature(p){
   var name = escapeHtml(p.name) || '이름';
@@ -282,14 +373,15 @@ function buildVCard(p){
 }
 
 /* 짧은 키 JSON -> UTF-8 -> base64url. 빈 값은 빼서 QR 예산을 지킨다. */
-var KEY_MAP = { name:'n', englishName:'e', org:'o', title:'t', email:'m', phone:'p', website:'w', intro:'d', sns:'s', logoUrl:'l' };
+var KEY_MAP = { name:'n', englishName:'e', org:'o', title:'t', email:'m', phone:'p', website:'w', intro:'d', sns:'s', logoUrl:'l', logoThumb:'g' };
+/* logoImage(고른 이미지 원본, 최대 200KB)는 링크에 넣지 않는다. 링크에는 logoThumb(700자 이하)만 싣는다. */
 var REV_MAP = {};
 Object.keys(KEY_MAP).forEach(function(k){ REV_MAP[KEY_MAP[k]] = k; });
 
 function encodeProfile(p, abbreviated){
   var short = {};
   Object.keys(KEY_MAP).forEach(function(field){
-    if(abbreviated && ['englishName','intro','sns','logoUrl','website'].indexOf(field) >= 0) return;
+    if(abbreviated && ['englishName','intro','sns','logoUrl','logoThumb','website'].indexOf(field) >= 0) return;
     var v = clean(p[field]);
     if(v) short[KEY_MAP[field]] = v;
   });
@@ -418,7 +510,17 @@ function renderOutputs(){
   }
 }
 
-function renderAll(){ renderTabs(); renderFields(); renderOutputs(); }
+/* 고른 로고 미리보기. 값이 없으면 「로고 지우기」 단추도 감춘다. */
+function renderLogo(){
+  var p = active();
+  var src = p.logoImage || p.logoThumb || '';
+  var box = $('logoBox');
+  var img = $('logoImg');
+  if(src){ img.src = src; box.hidden = false; }
+  else { img.removeAttribute('src'); box.hidden = true; }
+}
+
+function renderAll(){ renderTabs(); renderFields(); renderLogo(); renderOutputs(); }
 
 document.querySelectorAll('[data-field]').forEach(function(input){
   input.addEventListener('input', function(){
@@ -510,7 +612,7 @@ $('shareLink').addEventListener('click', function(){
   var firstLine = [clean(p.name), clean(p.org)].filter(Boolean).join(' · ');
   var text = firstLine + '\n' + url;
   if(navigator.share){
-    navigator.share({ title: firstLine || 'DualCard 웹 명함', text: firstLine, url: url }).catch(function(){});
+    navigator.share({ title: firstLine || '내명함만들기 웹 명함', text: firstLine, url: url }).catch(function(){});
   }else if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(function(){
       $('shareStatus').textContent = '공유 문구(첫 줄: 이름 · 소속)와 링크를 복사했어요.';
@@ -530,6 +632,39 @@ $('downloadVcard').addEventListener('click', function(){
   a.download = (clean(p.name) || 'dualcard') + '.vcf';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+});
+
+$('f-logoFile').addEventListener('change', function(){
+  var input = this;
+  var file = input.files && input.files[0];
+  if(!file) return;
+  if(!/^image\/(jpeg|png)$/.test(file.type)){
+    $('logoStatus').textContent = 'JPEG 또는 PNG 파일만 넣을 수 있습니다.';
+    input.value = '';
+    return;
+  }
+  $('logoStatus').textContent = '로고를 줄이는 중…';
+  prepareLogoFile(file).then(function(prepared){
+    var p = active();
+    p.logoImage = prepared.imageUrl;
+    p.logoThumb = prepared.thumbUrl;
+    abbreviated = false;
+    save(); renderLogo(); renderOutputs();
+    $('logoStatus').textContent = prepared.thumbUrl
+      ? '로고를 넣었습니다. 공유 웹카드에는 작은 미리보기로, 이메일 서명에는 「로고 URL」을 넣을 때만 이미지가 보입니다.'
+      : '로고를 넣었습니다. 다만 이 이미지는 링크용 미리보기(700자)에 맞지 않아 공유 링크에는 로고가 빠집니다. 더 단순한 로고를 쓰면 링크에도 보입니다.';
+  }, function(error){
+    $('logoStatus').textContent = (error && error.message) || '로고를 넣지 못했습니다.';
+  }).then(function(){ input.value = ''; });
+});
+
+$('removeLogo').addEventListener('click', function(){
+  var p = active();
+  p.logoImage = '';
+  p.logoThumb = '';
+  abbreviated = false;
+  save(); renderLogo(); renderOutputs();
+  $('logoStatus').textContent = '로고를 지웠습니다. 로고 없이도 명함은 그대로 동작합니다.';
 });
 
 $('shortenProfile').addEventListener('click', function(){
