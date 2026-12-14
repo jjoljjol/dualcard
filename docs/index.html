@@ -71,6 +71,7 @@
   .notice strong{color:#92400e}
   footer{color:var(--muted);font-size:12px;line-height:1.6;padding-bottom:28px}
 </style>
+<link rel="stylesheet" href="design.css">
 </head>
 <body>
 <header>
@@ -136,6 +137,11 @@
     </section>
 
     <div>
+      <section class="card" aria-labelledby="design-title">
+        <h2 id="design-title">명함 디자인 만들기</h2>
+        <div id="designApp"></div>
+      </section>
+
       <section class="card" aria-labelledby="sig-title">
         <h2 id="sig-title">이메일 서명 (QR 포함)</h2>
         <div class="preview" id="signaturePreview" aria-label="서명 미리보기"></div>
@@ -405,7 +411,7 @@ function buildVCard(p){
 }
 
 /* 짧은 키 JSON -> UTF-8 -> base64url. 빈 값은 빼서 QR 예산을 지킨다. */
-var KEY_MAP = { name:'n', englishName:'e', org:'o', title:'t', email:'m', phone:'p', website:'w', intro:'d', sns:'s', logoUrl:'l', logoThumb:'g' };
+var KEY_MAP = { name:'n', englishName:'e', org:'o', title:'t', email:'m', phone:'p', website:'w', intro:'d', sns:'s', logoUrl:'l', logoThumb:'g', designPreset:'x', designAccent:'y', designAccent2:'z', designAlign:'k' };
 /* logoImage(고른 이미지 원본, 최대 200KB)는 링크에 넣지 않는다. 링크에는 logoThumb(700자 이하)만 싣는다. */
 var REV_MAP = {};
 Object.keys(KEY_MAP).forEach(function(k){ REV_MAP[KEY_MAP[k]] = k; });
@@ -484,6 +490,17 @@ function node(tag, className, text){
 
 function cardPreview(p){
   var card = node('div', 'bizcard', null);
+  /* 저장된 디자인(design.js)을 목록 카드에도 그대로 쓴다. 없으면 기본 카드 값이다. */
+  var design = (typeof window !== 'undefined' && window.DualCardDesignStyles)
+    ? window.DualCardDesignStyles.forProfile(p) : null;
+  if(design){
+    card.style.background = design.background;
+    card.style.color = design.ink;
+    card.style.borderColor = design.line;
+    card.style.fontFamily = design.fontCss;
+    card.style.textAlign = design.align === 'center' ? 'center' : 'left';
+    card.style.alignItems = design.align === 'center' ? 'center' : 'stretch';
+  }
   /* 공개 로고 URL을 먼저 쓰고, 없으면 링크에 실린 작은 미리보기를 그린다. */
   var logo = safeUrl(p.logoUrl) || safeImageDataUrl(p.logoThumb);
   if(logo){
@@ -493,17 +510,36 @@ function cardPreview(p){
     img.loading = 'lazy';
     img.decoding = 'async';
     img.addEventListener('error', function(){ img.remove(); });
+    if(design && design.align === 'center') img.style.marginLeft = 'auto', img.style.marginRight = 'auto';
     card.appendChild(img);
   }
   var top = node('div', '', null);
-  top.appendChild(node('div', 'n', clean(p.name) || '이름 없음'));
-  if(clean(p.englishName)) top.appendChild(node('div', 'en', clean(p.englishName)));
+  var nameEl = node('div', 'n', clean(p.name) || '이름 없음');
+  if(design) nameEl.style.color = design.ink;
+  top.appendChild(nameEl);
+  if(clean(p.englishName)){
+    var enEl = node('div', 'en', clean(p.englishName));
+    if(design) enEl.style.color = design.muted;
+    top.appendChild(enEl);
+  }
   var role = [clean(p.title), clean(p.org)].filter(Boolean).join(' · ');
-  if(role) top.appendChild(node('div', 'r', role));
-  if(clean(p.intro)) top.appendChild(node('div', 'i', clean(p.intro)));
+  if(role){
+    var roleEl = node('div', 'r', role);
+    if(design) roleEl.style.color = design.ink;
+    top.appendChild(roleEl);
+  }
+  if(clean(p.intro)){
+    var introEl = node('div', 'i', clean(p.intro));
+    if(design) introEl.style.color = design.muted;
+    top.appendChild(introEl);
+  }
   card.appendChild(top);
   var contacts = [clean(p.phone), clean(p.email)].filter(Boolean).join('  ·  ');
-  if(contacts) card.appendChild(node('div', 'c', contacts));
+  if(contacts){
+    var contactEl = node('div', 'c', contacts);
+    if(design){ contactEl.style.color = design.accent; contactEl.style.borderTopColor = design.line; }
+    card.appendChild(contactEl);
+  }
   return card;
 }
 
@@ -644,6 +680,22 @@ function renderLogo(){
 }
 
 function renderAll(){ renderTabs(); renderFields(); renderLogo(); renderOutputs(); }
+
+/* 명함 디자인 만들기(docs/design.js)가 쓰는 연결고리.
+   디자인 값은 프로필 JSON에 designPreset·designAccent·designAccent2·designAlign 로 들어간다. */
+window.DualCardBridge = {
+  profile: function(){ return active(); },
+  webcard: function(){ return webcardUrl(active()); },
+  saveDesign: function(fields){
+    var p = active();
+    Object.keys(fields).forEach(function(k){ p[k] = fields[k]; });
+    abbreviated = false;
+    save();
+    renderTabs();
+    renderOutputs();
+  },
+  rerenderList: function(){ renderTabs(); }
+};
 
 document.querySelectorAll('[data-field]').forEach(function(input){
   input.addEventListener('input', function(){
@@ -800,5 +852,6 @@ $('shortenProfile').addEventListener('click', function(){
 renderAll();
 })();
 </script>
+<script src="design.js"></script>
 </body>
 </html>
