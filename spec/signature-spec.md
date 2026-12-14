@@ -9,6 +9,7 @@
   - 네이버 메일 서명 제한이 약 5,000바이트로 알려져 있어(실계정 검증 필요), 여유를 둔 상한이다.
   - 최초 설계안의 20KB 예산은 이 제한에 걸리므로 폐기한다.
 - 생성기는 바이트 수를 **실시간으로 표시**하고, 예산 초과 시 경고 문구와 줄이는 방법(소개 축소, 로고·SNS 제외)을 함께 보여준다.
+- QR 이미지도 이 예산에 포함된다(약 300바이트). 샘플 서명은 **2,888바이트**다.
 - 바이트 수는 `TextEncoder`로 인코딩한 실제 UTF-8 바이트 수로 센다. 한글은 1자 = 3바이트이므로 문자 수로 세면 안 된다.
 
 ## 2. 복사 버튼 2개 — 붙여넣는 곳이 다르다
@@ -28,10 +29,10 @@
 - **금지**: 외부 CSS, `<style>` 블록, flex, grid, 웹폰트, `class` 기반 스타일. 스타일은 전부 인라인 `style` 속성으로 쓴다.
 - 폰트는 시스템 폰트만: `Arial, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif`.
 - 테이블에 `border-collapse:collapse`와 `mso-table-lspace:0pt; mso-table-rspace:0pt`를 넣어 Outlook의 셀 간격 벌어짐을 막는다.
-- **Outlook 조건부 주석**으로 본문을 감싸 폭(520px)과 폰트를 고정한다.
+- **Outlook 조건부 주석**으로 본문을 감싸 폭(680px)과 폰트를 고정한다. QR 칸까지 들어가므로 520px에서 넓혔다.
 
   ```html
-  <!--[if mso]><table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:...;"><![endif]-->
+  <!--[if mso]><table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:...;"><![endif]-->
   ... 서명 테이블 ...
   <!--[if mso]></td></tr></table><![endif]-->
   ```
@@ -44,6 +45,23 @@
 - 로고는 **공개 고정 URL**의 `<img>`로만 넣는다. **data URI 금지**(메일 클라이언트가 막고, 바이트 예산도 폭증한다).
 - `<img>`에는 `width`·`height`·`alt`를 반드시 쓴다. 권장 원본 120×40px, 표시 크기도 120×40으로 고정해 레이아웃이 흔들리지 않게 한다.
 - 이미지가 차단·실패해도 **이름·소속·연락처는 항상 텍스트로 존재**해야 한다. 정보를 이미지에만 담지 않는다.
+
+## 4-1. 웹 명함 QR — 서명 오른쪽에 붙는다
+
+- 서명 오른쪽 칸에 QR 이미지를 넣는다. 크기는 **112×112 표시**, 원본 **224×224**, 오류정정 **M**, 여백 **1**.
+- QR 주소는 `https://api.qrserver.com/v1/create-qr-code/?size=224x224&ecc=M&qzone=1&data=<웹카드 URL 인코딩>`.
+- QR 이미지를 **웹카드 링크 `<a>`로 감싼다**. 메일이 원격 이미지를 막아도 이름·연락처·링크는 남는다.
+- QR을 만들면 웹카드 URL(프로필 포함)이 api.qrserver.com 으로 전송된다. 이 사실을 화면 안내에 적는다.
+- 색: 강조선(3px)과 연락처 링크가 명함의 **회사 대표색**을 따른다. 값이 없으면 `#2f6bff`.
+- 값의 정본은 `docs/card-identity.json` 이다. `spec/card-design-spec.md` §1.
+
+## 4-2. 웹과 앱이 같은 서명 한 벌을 쓴다
+
+- 웹 빌더 `docs/index.html`의 `buildSignature` 와 앱 `app/lib/core/signature_builder.dart`의 `buildSignatureHtml` 은 **같은 문자열**을 만든다.
+- 골든 파일: `spec/fixtures/signature-sample.html` (샘플 `spec/fixtures/signature-sample.json`).
+  - 생성: `node scripts/card-identity.mjs` (웹 빌더로 만든다)
+  - 비교: `app/test/card_identity_test.dart` (`flutter test`)
+- 값이 한쪽만 바뀌면 골든 테스트가 실패한다. 서명을 고칠 때는 ① 웹 빌더 수정 → ② `node scripts/card-identity.mjs` → ③ 앱 빌더를 같은 문자열로 수정 → ④ `flutter test`.
 
 ## 5. 프로필 필드와 표시 순서
 
