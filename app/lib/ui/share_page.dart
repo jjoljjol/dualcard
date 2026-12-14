@@ -9,9 +9,10 @@ import '../core/card_profile.dart';
 import '../core/profile_codec.dart';
 import '../core/signature_builder.dart';
 import '../core/vcard_builder.dart';
+import 'logo_view.dart';
 import 'notice.dart';
 
-/// 공유 화면. QR 링크와 이메일 서명 두 갈래다.
+/// 공유 화면. QR 링크와 이메일 서명 두 가닥이다.
 class SharePage extends StatefulWidget {
   const SharePage({super.key, required this.profile});
 
@@ -264,7 +265,9 @@ class _QrTab extends StatelessWidget {
         Text(
           '상대는 앱을 설치하지 않아도 됩니다. 링크를 열면 웹 명함이 보이고, 「연락처 추가」로 주소록에 저장할 수 있습니다.\n'
           '「연락처 파일 공유(.vcf)」는 연락처 파일을 공유 시트로 보냅니다. 받는 앱이 없으면 연락처 내용과 링크를 복사합니다.\n'
-          '공유 문구 첫 줄은 「이름 · 소속」으로 나갑니다.',
+          '공유 문구 첫 줄은 「이름 · 소속」으로 나갑니다.\n'
+          '로고 이미지는 링크에 작은 미리보기(700자 이하)로만 실리고, 축약 프로필에서는 빠집니다. '
+          '300바이트 목표는 로고가 없는 명함 기준입니다.',
           style: theme.textTheme.bodySmall,
         ),
       ],
@@ -312,6 +315,18 @@ class _SignatureTab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                if (profile.logoImage.isNotEmpty ||
+                    profile.logoThumb.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: LogoView(
+                      dataUrl: profile.logoImage.isNotEmpty
+                          ? profile.logoImage
+                          : profile.logoThumb,
+                      height: 56,
+                      maxWidth: 168,
+                    ),
+                  ),
                 Text(profile.displayName, style: theme.textTheme.titleMedium),
                 if (profile.roleLine.isNotEmpty) Text(profile.roleLine),
                 if (profile.intro.isNotEmpty)
