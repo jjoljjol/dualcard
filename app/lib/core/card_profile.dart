@@ -25,6 +25,7 @@ class CardProfile {
     'intro',
     'sns',
     'logoUrl',
+    'brandColor',
   ];
 
   final String id;
@@ -55,6 +56,9 @@ class CardProfile {
   String get intro => value('intro');
   String get sns => value('sns');
   String get logoUrl => value('logoUrl');
+
+  /// 회사 대표색(CI). 6자리 16진수. 비어 있으면 기본 CI 색을 쓴다.
+  String get brandColor => value('brandColor');
 
   /// 이름은 명함의 필수 조건이다(spec §5).
   bool get hasName => name.isNotEmpty;
