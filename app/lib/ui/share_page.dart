@@ -310,7 +310,9 @@ class _SignatureTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final html = buildSignatureHtml(profile);
-    final qr = signatureQrFor(profile);
+    final cardLink = webcardUrlFor(profile);
+    final qrImageUrl = signatureQrImageUrl(cardLink);
+    final overQrBudget = utf8Length(cardLink) > qrBudgetBytes;
     final bytes = signatureBytes(html);
     final over = isSignatureOverBudget(html);
 
@@ -329,7 +331,7 @@ class _SignatureTab extends StatelessWidget {
           text:
               'QR은 공개 이미지 주소(api.qrserver.com)에서 불러옵니다. 메일이 이미지를 막으면 '
               'QR 대신 「명함 열기」 링크를 쓰세요. QR이 들어간 링크도 메일에 함께 답니다.'
-              '${qr.abbreviated ? ' QR은 300바이트 예산에 맞춰 축약 프로필을 담습니다.' : ''}',
+              '${overQrBudget ? ' 이 링크는 300바이트를 넘습니다. QR은 그대로 스캔되지만, 인쇄용은 「웹카드」 탭의 축약 링크를 쓰세요.' : ''}',
         ),
         const SizedBox(height: 14),
         ByteMeter(
@@ -376,7 +378,7 @@ class _SignatureTab extends StatelessWidget {
                 const SizedBox(height: 12),
                 // 서명에 실제로 들어가는 QR 미리보기. 네트워크가 막히면 이유를 보여준다.
                 Image.network(
-                  qr.imageUrl,
+                  qrImageUrl,
                   width: signatureQrDisplayPx.toDouble(),
                   height: signatureQrDisplayPx.toDouble(),
                   errorBuilder: (_, _, _) => Text(

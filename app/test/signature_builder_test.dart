@@ -109,19 +109,28 @@ void main() {
 
   test('서명에 QR 이미지(공개 URL)와 감싼 링크가 들어간다', () {
     final html = buildSignatureHtml(sample);
-    final qr = signatureQrFor(sample);
+    final cardLink = webcardUrlFor(sample);
     expect(
       html.contains('src="https://api.qrserver.com/v1/create-qr-code/?size=224x224'),
       isTrue,
     );
     expect(html.contains('width="112" height="112"'), isTrue);
     expect(html.contains('alt="웹 명함 QR 코드"'), isTrue);
-    expect(html.contains('href="${cardLinkHref(qr.webcardUrl)}"'), isTrue);
+    expect(html.contains('href="${cardLinkHref(cardLink)}"'), isTrue);
+    // QR 이미지도 같은 웹카드 주소를 담는다(앱·웹 한 벌, #16 정본).
+    expect(
+      html.contains(
+        Uri.encodeComponent(cardLink),
+      ),
+      isTrue,
+    );
     expect(html.contains('data:'), isFalse);
     expect(html.contains(signatureQrEndpoint), isTrue);
   });
 
-  test('QR 링크는 300바이트 예산을 지킨다 — 넘으면 축약 프로필을 쓴다', () {
+  test('300바이트를 넘는 명함도 서명이 성립하고, 축약 링크는 예산 안에 든다', () {
+    // #16 정본은 서명 QR에 전체 링크를 쓴다(골든). 예산 초과는 화면이 알리고,
+    // 인쇄·QR용 축약 링크는 profile_codec의 축약 규칙이 만든다.
     final long = CardProfile(
       id: 'long',
       fields: <String, String>{
@@ -135,15 +144,14 @@ void main() {
         'sns': 'https://example.com/@gildong',
       },
     );
-    final qr = signatureQrFor(long);
-    expect(qr.abbreviated, isTrue);
-    expect(utf8Length(qr.webcardUrl), lessThanOrEqualTo(qrBudgetBytes));
-    // 축약 프로필은 소개·웹사이트·SNS를 링크에 넣지 않는다.
     expect(utf8Length(webcardUrlFor(long)), greaterThan(qrBudgetBytes));
     expect(
-      buildSignatureHtml(long).split('\n').length,
-      lessThan(80),
+      utf8Length(webcardUrlFor(long, abbreviated: true)),
+      lessThanOrEqualTo(qrBudgetBytes),
     );
+    final html = buildSignatureHtml(long);
+    expect(html.contains('data:'), isFalse);
+    expect(isSignatureOverBudget(html), isFalse);
   });
 
   test('QR이 들어가도 서명은 4,500바이트 이하다', () {
@@ -154,6 +162,6 @@ void main() {
 
   test('텍스트 서명 마지막 줄은 웹 명함 링크다', () {
     final lines = buildPlainSignature(sample).split('\n');
-    expect(lines.last, signatureQrFor(sample).webcardUrl);
+    expect(lines.last, webcardUrlFor(sample));
   });
 }
