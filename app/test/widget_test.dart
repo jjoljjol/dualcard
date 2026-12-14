@@ -9,8 +9,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('내명함만들기'), findsOneWidget);
-    expect(find.text('홍길동'), findsOneWidget);
-    expect(find.text('이샘플'), findsOneWidget);
+    // 카드 미리보기와 카드 아래 이름이 같이 보인다.
+    expect(find.text('홍길동'), findsWidgets);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('이샘플'), findsWidgets);
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
