@@ -23,9 +23,20 @@
   .grid{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
   @media(max-width:860px){.grid{grid-template-columns:1fr}}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
-  .profiles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-  .profile-tab{border:1px solid var(--line);background:#f7fafc;border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer}
-  .profile-tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  /* 명함 목록: 생성한 명함 모습 그대로(91:55)를 축소해 보여준다.
+     색·글자 비율은 공개 웹카드(docs/c.html)와 같다. 앱(CardStyle)도 같은 값을 쓴다. */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:10px}
+  .carditem{border:0;background:none;padding:0;text-align:left;cursor:pointer}
+  .bizcard{position:relative;width:100%;aspect-ratio:91/55;min-height:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:10px;color:#17202b}
+  .carditem[aria-selected="true"] .bizcard{border-color:var(--accent);box-shadow:0 0 0 2px #bfdbfe}
+  .bizcard img{display:block;max-height:18px;max-width:70px;margin-bottom:4px}
+  .bizcard .n{font-size:13px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bizcard .en{font-size:7px;line-height:1.2;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bizcard .r{font-size:7.5px;line-height:1.3;color:#334155;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bizcard .i{font-size:6.5px;line-height:1.3;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bizcard .c{margin-top:3px;padding-top:3px;border-top:1px solid var(--line);font-size:6.5px;line-height:1.3;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cardcap{margin-top:6px;font-size:13px;font-weight:600}
+  .cardcap small{display:block;font-size:11px;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 5px}
   label:first-of-type{margin-top:0}
   input,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
@@ -72,7 +83,8 @@
   <div class="grid">
     <section class="card" aria-labelledby="edit-title">
       <h2 id="edit-title">프로필 편집</h2>
-      <div class="profiles" id="profileTabs" role="tablist" aria-label="프로필 목록"></div>
+      <div class="cards" id="profileTabs" role="tablist" aria-label="명함 목록"></div>
+      <p class="hint" id="cardListHint">카드를 누르면 그 명함을 편집합니다. 아래 칸의 값이 카드에 바로 보입니다.</p>
 
       <label for="f-label">프로필 구분</label>
       <input id="f-label" data-field="label" placeholder="예: 본캐 (회사), 부캐 (인디)">
@@ -462,18 +474,62 @@ function active(){
 }
 function $(id){ return document.getElementById(id); }
 
+/* 명함 목록 카드. 생성한 명함 모습 그대로(91:55)를 축소해 그린다. */
+function node(tag, className, text){
+  var el = document.createElement(tag);
+  if(className) el.className = className;
+  if(text != null) el.textContent = text;
+  return el;
+}
+
+function cardPreview(p){
+  var card = node('div', 'bizcard', null);
+  /* 공개 로고 URL을 먼저 쓰고, 없으면 링크에 실린 작은 미리보기를 그린다. */
+  var logo = safeUrl(p.logoUrl) || safeImageDataUrl(p.logoThumb);
+  if(logo){
+    var img = document.createElement('img');
+    img.src = logo;
+    img.alt = (clean(p.org) || clean(p.name) || '명함') + ' 로고';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('error', function(){ img.remove(); });
+    card.appendChild(img);
+  }
+  var top = node('div', '', null);
+  top.appendChild(node('div', 'n', clean(p.name) || '이름 없음'));
+  if(clean(p.englishName)) top.appendChild(node('div', 'en', clean(p.englishName)));
+  var role = [clean(p.title), clean(p.org)].filter(Boolean).join(' · ');
+  if(role) top.appendChild(node('div', 'r', role));
+  if(clean(p.intro)) top.appendChild(node('div', 'i', clean(p.intro)));
+  card.appendChild(top);
+  var contacts = [clean(p.phone), clean(p.email)].filter(Boolean).join('  ·  ');
+  if(contacts) card.appendChild(node('div', 'c', contacts));
+  return card;
+}
+
 function renderTabs(){
   var box = $('profileTabs');
   box.innerHTML = '';
+  if(!state.profiles.length){
+    box.appendChild(node('p', 'status', '아직 명함이 없습니다. 「+ 프로필 추가」로 첫 명함을 만드세요.'));
+    return;
+  }
   state.profiles.forEach(function(p){
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'profile-tab';
-    b.setAttribute('role','tab');
-    b.setAttribute('aria-selected', p.id === state.activeId ? 'true' : 'false');
-    b.textContent = clean(p.label) || clean(p.name) || '프로필';
-    b.addEventListener('click', function(){ state.activeId = p.id; abbreviated = false; save(); renderAll(); });
-    box.appendChild(b);
+    var item = node('div', 'carditem', null);
+    item.setAttribute('role', 'tab');
+    item.tabIndex = 0;
+    item.setAttribute('aria-selected', p.id === state.activeId ? 'true' : 'false');
+    item.appendChild(cardPreview(p));
+    var cap = node('div', 'cardcap', clean(p.name) || clean(p.label) || '이름 없는 명함');
+    var role = [clean(p.title), clean(p.org)].filter(Boolean).join(' · ');
+    if(role) cap.appendChild(node('small', '', role));
+    item.appendChild(cap);
+    var select = function(){ state.activeId = p.id; abbreviated = false; save(); renderAll(); };
+    item.addEventListener('click', select);
+    item.addEventListener('keydown', function(event){
+      if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); select(); }
+    });
+    box.appendChild(item);
   });
 }
 
