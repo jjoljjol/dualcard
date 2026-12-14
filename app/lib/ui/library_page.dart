@@ -7,6 +7,7 @@ import '../core/signature_builder.dart';
 import '../data/profile_store.dart';
 import 'backup_page.dart';
 import 'card_preview.dart';
+import 'design_page.dart';
 import 'edit_page.dart';
 import 'notice.dart';
 import 'share_page.dart';
@@ -60,6 +61,22 @@ class LibraryPage extends StatelessWidget {
         .toList(growable: false);
     await onChanged(library.copyWith(profiles: profiles, activeId: updated.id));
     _showOutcome(messenger, outcome);
+  }
+
+  /// 명함 카드에서 「디자인 만들기」를 누르면 디자인 화면을 연다.
+  /// 고른 디자인 값은 프로필 JSON에 저장되어 목록 카드와 웹 명함에 그대로 보인다.
+  Future<void> _openDesign(BuildContext context, CardProfile profile) async {
+    final outcome = await Navigator.of(context).push<DesignOutcome>(
+      MaterialPageRoute<DesignOutcome>(
+        builder: (_) => DesignPage(profile: profile),
+      ),
+    );
+    if (outcome == null) return;
+    final updated = outcome.profile;
+    final profiles = library.profiles
+        .map((CardProfile p) => p.id == updated.id ? updated : p)
+        .toList(growable: false);
+    await onChanged(library.copyWith(profiles: profiles, activeId: updated.id));
   }
 
   /// 저장 직후 서명을 복사했다면 그 결과를 목록 화면에서 알려 준다.
@@ -172,6 +189,7 @@ class LibraryPage extends StatelessWidget {
                 profile: profile,
                 onTap: () => _openShare(context, profile),
                 onEdit: () => _openEditor(context, profile),
+                onDesign: () => _openDesign(context, profile),
                 onShare: () => _openShare(context, profile),
                 onCopySignature: () => _copySignature(context, profile),
                 onDelete: () => _delete(context, profile),
@@ -189,6 +207,7 @@ class _ProfileCard extends StatelessWidget {
     required this.profile,
     required this.onTap,
     required this.onEdit,
+    required this.onDesign,
     required this.onShare,
     required this.onCopySignature,
     required this.onDelete,
@@ -197,6 +216,7 @@ class _ProfileCard extends StatelessWidget {
   final CardProfile profile;
   final VoidCallback onTap;
   final VoidCallback onEdit;
+  final VoidCallback onDesign;
   final VoidCallback onShare;
   final VoidCallback onCopySignature;
   final VoidCallback onDelete;
@@ -232,6 +252,8 @@ class _ProfileCard extends StatelessWidget {
                           onCopySignature();
                         case 'share':
                           onShare();
+                        case 'design':
+                          onDesign();
                         case 'edit':
                           onEdit();
                         case 'delete':
@@ -247,6 +269,10 @@ class _ProfileCard extends StatelessWidget {
                           PopupMenuItem<String>(
                             value: 'share',
                             child: Text('공유 (QR·서명)'),
+                          ),
+                          PopupMenuItem<String>(
+                            value: 'design',
+                            child: Text('디자인 만들기'),
                           ),
                           PopupMenuItem<String>(value: 'edit', child: Text('편집')),
                           PopupMenuItem<String>(value: 'delete', child: Text('삭제')),
@@ -271,6 +297,14 @@ class _ProfileCard extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: onDesign,
+                  icon: const Icon(Icons.palette_outlined, size: 18),
+                  label: const Text('디자인 만들기'),
+                ),
+              ),
               if (!profile.hasName) ...<Widget>[
                 const SizedBox(height: 4),
                 Text(
