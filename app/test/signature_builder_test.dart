@@ -1,4 +1,6 @@
 import 'package:dualcard/core/card_profile.dart';
+import 'package:dualcard/core/profile_codec.dart'
+    show qrBudgetBytes, utf8Length, webcardUrlFor;
 import 'package:dualcard/core/signature_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -97,6 +99,65 @@ void main() {
     final html = buildSignatureHtml(minimal);
     expect(html.contains('mailto:'), isFalse);
     expect(html.contains('tel:'), isFalse);
-    expect(buildPlainSignature(minimal), '홍길동');
+    // 텍스트 서명은 이름 다음에 웹 명함 링크 한 줄만 더 둔다.
+    expect(buildPlainSignature(minimal).split('\n').first, '홍길동');
+  });
+
+  test('서명에 QR 이미지(공개 URL)와 감싼 링크가 들어간다', () {
+    final html = buildSignatureHtml(sample);
+    final qr = signatureQrFor(sample);
+    expect(
+      html.contains('src="https://api.qrserver.com/v1/create-qr-code/?size=224x224'),
+      isTrue,
+    );
+    expect(html.contains('width="112" height="112"'), isTrue);
+    expect(html.contains('alt="웹 명함 QR"'), isTrue);
+    expect(html.contains('<a href="${qr.webcardUrl}"'), isTrue);
+    expect(html.contains('data:'), isFalse);
+    expect(html.contains(qrImageEndpoint), isTrue);
+  });
+
+  test('QR 이미지를 빼도 명함 링크는 남는다', () {
+    final html = buildSignatureHtml(sample, includeQr: false);
+    final qr = signatureQrFor(sample);
+    expect(html.contains('api.qrserver.com'), isFalse);
+    expect(html.contains('<a href="${qr.webcardUrl}"'), isTrue);
+    expect(html.contains('명함 열기'), isTrue);
+  });
+
+  test('QR 링크는 300바이트 예산을 지킨다 — 넘으면 축약 프로필을 쓴다', () {
+    final long = CardProfile(
+      id: 'long',
+      fields: <String, String>{
+        'name': '홍길동',
+        'org': '(주)예시테크',
+        'title': '제품팀 리더',
+        'email': 'gildong@example.com',
+        'phone': '010-0000-0000',
+        'website': 'https://example.com/very/long/path/that/keeps/going',
+        'intro': '가' * 200,
+        'sns': 'https://example.com/@gildong',
+      },
+    );
+    final qr = signatureQrFor(long);
+    expect(qr.abbreviated, isTrue);
+    expect(utf8Length(qr.webcardUrl), lessThanOrEqualTo(qrBudgetBytes));
+    // 축약 프로필은 소개·웹사이트·SNS를 링크에 넣지 않는다.
+    expect(utf8Length(webcardUrlFor(long)), greaterThan(qrBudgetBytes));
+    expect(
+      buildSignatureHtml(long).split('\n').length,
+      lessThan(80),
+    );
+  });
+
+  test('QR이 들어가도 서명은 4,500바이트 이하다', () {
+    final html = buildSignatureHtml(sample);
+    expect(signatureBytes(html), lessThanOrEqualTo(signatureBudgetBytes));
+    expect(html.contains('alt="웹 명함 QR"'), isTrue);
+  });
+
+  test('텍스트 서명 마지막 줄은 웹 명함 링크다', () {
+    final lines = buildPlainSignature(sample).split('\n');
+    expect(lines.last, signatureQrFor(sample).webcardUrl);
   });
 }
