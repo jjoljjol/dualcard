@@ -19,11 +19,11 @@ class CardStyle {
   static const double referenceWidth = 200;
 
   /// `docs/card-identity.json` 의 brand 값과 같다.
-  static const Color ink = _hex(brandInk);
-  static const Color muted = _hex(brandMuted);
-  static const Color role = _hex('#334155');
-  static const Color line = _hex(brandLine);
-  static const Color surface = _hex(brandPaper);
+  static final Color ink = _hex(brandInk);
+  static final Color muted = _hex(brandMuted);
+  static final Color role = _hex('#334155');
+  static final Color line = _hex(brandLine);
+  static final Color surface = _hex(brandPaper);
 
   // 200px 폭 기준 크기.
   static const double padding = 12;
