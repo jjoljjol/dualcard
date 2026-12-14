@@ -208,7 +208,7 @@ class EmptyCardsNotice extends StatelessWidget {
       ),
       child: Column(
         children: <Widget>[
-          const Icon(Icons.badge_outlined, color: CardStyle.muted),
+          Icon(Icons.badge_outlined, color: CardStyle.muted),
           const SizedBox(height: 8),
           Text('아직 명함이 없습니다.', style: theme.textTheme.titleSmall),
           const SizedBox(height: 4),
