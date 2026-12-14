@@ -1,0 +1,12 @@
+{
+  "name": "홍길동",
+  "englishName": "Gildong Hong",
+  "org": "(주)예시테크",
+  "title": "제품팀 리더",
+  "email": "gildong@example.com",
+  "phone": "010-0000-0000",
+  "website": "https://example.com",
+  "intro": "제품을 만듭니다.",
+  "sns": "https://example.com/@gildong",
+  "logoUrl": "https://example.com/logo.png"
+}

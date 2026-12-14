@@ -315,14 +315,11 @@ class _SignatureTab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                if (profile.logoImage.isNotEmpty ||
-                    profile.logoThumb.isNotEmpty)
+                if (profile.logoImage.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: LogoView(
-                      dataUrl: profile.logoImage.isNotEmpty
-                          ? profile.logoImage
-                          : profile.logoThumb,
+                      dataUrl: profile.logoImage,
                       height: 56,
                       maxWidth: 168,
                     ),

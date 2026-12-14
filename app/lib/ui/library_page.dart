@@ -182,11 +182,9 @@ class _ProfileCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               // 로고가 있으면 아바타 대신 로고를 보여준다. 로고가 없으면 지금처럼 글자.
-              if (profile.logoImage.isNotEmpty || profile.logoThumb.isNotEmpty)
+              if (profile.logoImage.isNotEmpty)
                 LogoView(
-                  dataUrl: profile.logoImage.isNotEmpty
-                      ? profile.logoImage
-                      : profile.logoThumb,
+                  dataUrl: profile.logoImage,
                   height: 40,
                   maxWidth: 84,
                 )

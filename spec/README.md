@@ -1,8 +1,16 @@
-# spec
+# 스펙
 
-설계·호환성 스펙 문서 자리입니다. 사이트 루트는 `docs/`입니다.
+| 문서 | 내용 |
+|---|---|
+| [card-design-spec.md](card-design-spec.md) | 명함(91×55mm)·회사 CI·QR 카드와 값의 정본 |
+| [signature-spec.md](signature-spec.md) | 이메일 서명 HTML·QR·복사 방식 |
+| [webcard-spec.md](webcard-spec.md) | 공개 웹 명함 링크·QR·vCard |
 
-- `signature-spec.md` — 이메일 서명 호환성 스펙 (클라이언트별 금지 CSS·허용 폰트·이미지 정책·4.5KB 예산 가드·Outlook 조건부 주석). Muse 작성 예정.
-- `webcard-spec.md` — 공개 웹 명함 페이지·프래그먼트 링크·`.vcf` 다운로드 경로 정책. Muse 작성 예정.
+## 값이 어긋나지 않았는지 확인
 
-정본 설계는 `jjoljjol/jjoljjol-agent-cowork#18` 참조.
+```bash
+node scripts/card-identity.mjs   # JSON ↔ docs/card.css ↔ docs/index.html 상수, 서명 골든 생성
+cd app && flutter analyze --no-fatal-infos && flutter test   # JSON ↔ 앱 상수, 서명 골든 비교
+```
+
+값의 정본은 `docs/card-identity.json` 이다. 이 파일만 고치고 웹·앱·CSS를 맞춘다.
