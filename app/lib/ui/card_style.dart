@@ -1,28 +1,29 @@
 import 'package:flutter/material.dart';
 
+import '../core/card_identity.dart';
+
 /// 명함 카드의 디자인 값.
 ///
-/// 새 디자인 체계를 만들지 않는다. 공개 웹카드(`docs/c.html`)의 색과 글자 비율을
-/// 그대로 옮겨, 목록 축소판과 웹 명함이 같은 모양이 되게 한다.
-/// 값을 바꾸면 `docs/c.html` · `docs/index.html` 의 카드 CSS도 함께 본다.
+/// 새 디자인 체계를 만들지 않는다. 값의 정본은 `docs/card-identity.json` 이고
+/// (`app/lib/core/card_identity.dart` 가 그 사본), 공개 웹카드(`docs/c.html`)와
+/// 같은 색·비율을 쓴다. 그래서 목록 축소판과 웹 명함이 같은 모양이 된다.
 class CardStyle {
   const CardStyle._();
 
   /// 실제 명함 비율: 가로 91mm × 세로 55mm.
-  static const double widthMm = 91;
-  static const double heightMm = 55;
+  static const double widthMm = cardWidthMm * 1.0;
+  static const double heightMm = cardHeightMm * 1.0;
   static const double aspectRatio = widthMm / heightMm;
 
   /// 축소판 기준 폭(px). 이 폭에서 아래 값들을 그대로 쓰고, 실제 폭에 맞춰 비례해 줄인다.
   static const double referenceWidth = 200;
 
-  // `docs/c.html` 의 :root 값과 같다.
-  static const Color ink = Color(0xFF17202B);
-  static const Color muted = Color(0xFF5B6B7C);
-  static const Color role = Color(0xFF334155);
-  static const Color accent = Color(0xFF2563EB);
-  static const Color line = Color(0xFFD9E1EA);
-  static const Color surface = Color(0xFFFFFFFF);
+  /// `docs/card-identity.json` 의 brand 값과 같다.
+  static const Color ink = _hex(brandInk);
+  static const Color muted = _hex(brandMuted);
+  static const Color role = _hex('#334155');
+  static const Color line = _hex(brandLine);
+  static const Color surface = _hex(brandPaper);
 
   // 200px 폭 기준 크기.
   static const double padding = 12;
@@ -36,4 +37,10 @@ class CardStyle {
 
   /// 폭에 맞춘 배율. 목록 카드도, 상세 화면 축소판도 이 배율만 쓴다.
   static double scaleFor(double width) => width / referenceWidth;
+
+  /// 명함 대표색. 형식이 틀리면 기본 CI 색으로 되돌린다(`brandColorOf`).
+  static Color colorOf(String? brandColor) => _hex(brandColorOf(brandColor));
+
+  static Color _hex(String value) =>
+      Color(0xFF000000 | int.parse(value.replaceFirst('#', ''), radix: 16));
 }

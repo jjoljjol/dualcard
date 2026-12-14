@@ -8,7 +8,6 @@ import '../data/profile_store.dart';
 import 'backup_page.dart';
 import 'card_preview.dart';
 import 'edit_page.dart';
-import 'logo_view.dart';
 import 'notice.dart';
 import 'share_page.dart';
 
@@ -257,22 +256,11 @@ class _ProfileCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               // 카드 아래에는 이름·역할만 짧게 붙인다. 상세 정보는 카드를 눌러 연 상세 화면에 있다.
-              Row(
-                children: <Widget>[
-                  // 기기에서 고른 사진 로고는 카드가 아니라 이름 옆에 작게 보여준다.
-                  if (profile.logoImage.isNotEmpty) ...<Widget>[
-                    LogoView(dataUrl: profile.logoImage, height: 18, maxWidth: 40),
-                    const SizedBox(width: 6),
-                  ],
-                  Expanded(
-                    child: Text(
-                      profile.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                  ),
-                ],
+              Text(
+                profile.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall,
               ),
               if (profile.roleLine.isNotEmpty)
                 Text(

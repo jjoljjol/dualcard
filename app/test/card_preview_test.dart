@@ -75,7 +75,7 @@ void main() {
     LogoBytesCache.clear();
     final withLogo = CardProfile(
       id: 'logo',
-      fields: const <String, String>{'name': '홍길동', 'logoThumb': tinyPng},
+      fields: const <String, String>{'name': '홍길동', 'logoImage': tinyPng},
     );
 
     final first = LogoBytesCache.bytesFor(withLogo);
@@ -131,7 +131,7 @@ void main() {
             'org': '(주)예시테크',
             'title': '팀원',
             'email': 'user$i@example.com',
-            'logoThumb': i.isEven ? tinyPng : '',
+            'logoImage': i.isEven ? tinyPng : '',
           },
         ),
     ];

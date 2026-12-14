@@ -20,11 +20,9 @@ class LogoBytesCache {
 
   /// 카드에 그릴 로고 바이트. 로고가 없으면 null.
   ///
-  /// 링크에 싣는 작은 미리보기(`logoThumb`)를 먼저 쓰고, 없으면 기기 보관본을 쓴다.
+  /// 기기에 보관한 사진 로고(`logoImage`). 사진 로고는 링크에 싣지 않는다.
   static Uint8List? bytesFor(CardProfile profile) {
-    final dataUrl = profile.logoThumb.isNotEmpty
-        ? profile.logoThumb
-        : profile.logoImage;
+    final dataUrl = profile.logoImage;
     if (dataUrl.isEmpty) return null;
     final cached = _cache[dataUrl];
     if (cached != null) {
@@ -64,6 +62,8 @@ class CardPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final scale = CardStyle.scaleFor(width == 0 ? CardStyle.referenceWidth : width);
     final logo = LogoBytesCache.bytesFor(profile);
+    // 명함마다 고른 회사 대표색을 쓴다. 값이 없으면 기본 CI 색(#2f6bff).
+    final accent = CardStyle.colorOf(profile.brandColor);
     final contacts = <String>[
       profile.phone,
       profile.email,
@@ -180,7 +180,7 @@ class CardPreview extends StatelessWidget {
                     style: TextStyle(
                       fontSize: CardStyle.contactSize * scale,
                       height: 1.3,
-                      color: CardStyle.accent,
+                      color: accent,
                     ),
                   ),
                 ),
