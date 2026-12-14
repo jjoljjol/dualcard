@@ -1,6 +1,6 @@
 import 'card_identity.dart';
 import 'card_profile.dart';
-import 'profile_codec.dart' show utf8Length, webcardUrlFor;
+import 'profile_codec.dart' show qrBudgetBytes, utf8Length, webcardUrlFor;
 
 /// 서명 HTML 예산(UTF-8 바이트). `spec/signature-spec.md` §1.
 ///
@@ -43,12 +43,50 @@ String telDigits(String phone) => phone.replaceAll(RegExp(r'[^+\d]'), '');
 ///
 /// 링크를 그대로 `data` 파라미터로 넘기므로, QR 주소를 만들면 웹카드 URL이
 /// api.qrserver.com 으로 전송된다. 화면 안내에도 이 사실을 적는다.
-String signatureQrImageUrl(CardProfile profile) =>
+String signatureQrImageUrl(String webcardUrl) =>
     '$signatureQrEndpoint'
     '?size=${signatureQrImagePx}x$signatureQrImagePx'
     '&ecc=$signatureQrErrorCorrection'
     '&qzone=$signatureQrQuietZone'
-    '&data=${Uri.encodeComponent(webcardUrlFor(profile))}';
+    '&data=${Uri.encodeComponent(webcardUrl)}';
+
+/// 서명에 넣을 웹 명함 링크와 그 QR 이미지 주소.
+class SignatureQr {
+  const SignatureQr({
+    required this.webcardUrl,
+    required this.imageUrl,
+    required this.abbreviated,
+  });
+
+  final String webcardUrl;
+  final String imageUrl;
+
+  /// 300바이트 예산을 넘어 축약 프로필을 썼는지.
+  final bool abbreviated;
+
+  bool get hasQr => imageUrl.isNotEmpty;
+}
+
+/// 서명 속 QR은 300바이트 예산을 지킨다(`spec/webcard-spec.md` §2).
+///
+/// 전체 링크가 넘으면 축약 프로필(이름·소속·직함·이메일·전화)로 만든다.
+/// 샘플 프로필처럼 예산 안이면 링크·QR이 그대로다(골든 `spec/fixtures/signature-sample.html`).
+SignatureQr signatureQrFor(CardProfile profile) {
+  final full = webcardUrlFor(profile);
+  if (utf8Length(full) <= qrBudgetBytes) {
+    return SignatureQr(
+      webcardUrl: full,
+      imageUrl: signatureQrImageUrl(full),
+      abbreviated: false,
+    );
+  }
+  final short = webcardUrlFor(profile, abbreviated: true);
+  return SignatureQr(
+    webcardUrl: short,
+    imageUrl: signatureQrImageUrl(short),
+    abbreviated: true,
+  );
+}
 
 /// 이메일 서명 HTML. `docs/index.html`의 `buildSignature`와 같은 문자열을 만든다.
 /// 같은지 확인하는 테스트: `app/test/card_identity_test.dart`(골든 파일
@@ -70,8 +108,9 @@ String buildSignatureHtml(CardProfile profile) {
   final sns = safeUrl(profile.sns);
   final logo = safeUrl(profile.logoUrl);
   final accent = brandColorOf(profile.brandColor);
-  final cardLink = webcardUrlFor(profile);
-  final qr = signatureQrImageUrl(profile);
+  final target = signatureQrFor(profile);
+  final cardLink = target.webcardUrl;
+  final qr = target.imageUrl;
   final lines = <String>[];
 
   lines.add(
@@ -180,6 +219,8 @@ String buildPlainSignature(CardProfile profile) {
     safeUrl(profile.sns),
   ].where((String v) => v.isNotEmpty).toList();
   if (contacts.isNotEmpty) out.add(contacts.join(' | '));
+  // 이미지가 막힌 메일 클라이언트에서도 명함을 열 수 있게 링크를 남긴다.
+  out.add(signatureQrFor(profile).webcardUrl);
   return out.join('\n');
 }
 

@@ -309,11 +309,18 @@ function webcardUrl(p, abbreviated){
   return WEBCARD_BASE + '#' + encodeProfile(p, abbreviated);
 }
 
+/* 서명 속 QR은 300바이트 예산을 지킨다(spec/webcard-spec.md §2). 넘으면 축약 프로필. */
+function signatureTarget(p){
+  var full = webcardUrl(p, false);
+  if(byteLength(full) <= QR_BUDGET) return { url: full, abbreviated: false };
+  return { url: webcardUrl(p, true), abbreviated: true };
+}
+
 /* 서명에 넣는 QR 이미지 주소. 앱과 같은 규칙(224px, 오류정정 M, 여백 1). */
-function signatureQrUrl(p){
+function signatureQrUrl(webcard){
   return QR_ENDPOINT + '?size=' + QR_IMAGE_PX + 'x' + QR_IMAGE_PX +
     '&ecc=' + QR_ECC + '&qzone=' + QR_QUIET_ZONE +
-    '&data=' + encodeURIComponent(webcardUrl(p, false));
+    '&data=' + encodeURIComponent(webcard);
 }
 
 function buildSignature(p){
@@ -328,8 +335,9 @@ function buildSignature(p){
   var sns = safeUrl(p.sns);
   var logo = safeUrl(p.logoUrl);
   var accent = brandColorOf(p);
-  var cardLink = webcardUrl(p, false);
-  var qr = signatureQrUrl(p);
+  var target = signatureTarget(p);
+  var cardLink = target.url;
+  var qr = signatureQrUrl(target.url);
   var font = "Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif";
   var lines = [];
 
@@ -376,6 +384,8 @@ function buildPlainSignature(p){
   if(clean(p.intro)) out.push(clean(p.intro));
   var contacts = [clean(p.email), clean(p.phone), safeUrl(p.website), safeUrl(p.sns)].filter(Boolean);
   if(contacts.length) out.push(contacts.join(' | '));
+  /* 이미지가 막힌 메일 클라이언트에서도 명함을 열 수 있게 링크를 남긴다. */
+  out.push(signatureTarget(p).url);
   return out.join('\n');
 }
 
@@ -417,7 +427,7 @@ function cardMarkup(p, qrId){
 var core = {
   SIGNATURE_BUDGET: SIGNATURE_BUDGET, QR_BUDGET: QR_BUDGET,
   WEBCARD_BASE: WEBCARD_BASE, DEFAULT_ACCENT: DEFAULT_ACCENT,
-  buildSignature: buildSignature, buildPlainSignature: buildPlainSignature, signatureQrUrl: signatureQrUrl,
+  buildSignature: buildSignature, buildPlainSignature: buildPlainSignature, signatureQrUrl: signatureQrUrl, signatureTarget: signatureTarget,
   buildVCard: buildVCard, encodeProfile: encodeProfile, decodeProfile: decodeProfile,
   webcardUrl: webcardUrl, brandColorOf: brandColorOf, cardMarkup: cardMarkup,
   byteLength: byteLength, splitKoreanName: splitKoreanName

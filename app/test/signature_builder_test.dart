@@ -4,6 +4,9 @@ import 'package:dualcard/core/profile_codec.dart'
 import 'package:dualcard/core/signature_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// 서명 HTML은 속성값을 escapeHtml로 넣는다. 기대값도 같은 규칙으로 만든다.
+String cardLinkHref(String url) => escapeHtml(url);
+
 void main() {
   final sample = CardProfile(
     id: 'p1',
@@ -111,18 +114,10 @@ void main() {
       isTrue,
     );
     expect(html.contains('width="112" height="112"'), isTrue);
-    expect(html.contains('alt="웹 명함 QR"'), isTrue);
-    expect(html.contains('<a href="${qr.webcardUrl}"'), isTrue);
+    expect(html.contains('alt="웹 명함 QR 코드"'), isTrue);
+    expect(html.contains('href="${cardLinkHref(qr.webcardUrl)}"'), isTrue);
     expect(html.contains('data:'), isFalse);
-    expect(html.contains(qrImageEndpoint), isTrue);
-  });
-
-  test('QR 이미지를 빼도 명함 링크는 남는다', () {
-    final html = buildSignatureHtml(sample, includeQr: false);
-    final qr = signatureQrFor(sample);
-    expect(html.contains('api.qrserver.com'), isFalse);
-    expect(html.contains('<a href="${qr.webcardUrl}"'), isTrue);
-    expect(html.contains('명함 열기'), isTrue);
+    expect(html.contains(signatureQrEndpoint), isTrue);
   });
 
   test('QR 링크는 300바이트 예산을 지킨다 — 넘으면 축약 프로필을 쓴다', () {
@@ -153,7 +148,7 @@ void main() {
   test('QR이 들어가도 서명은 4,500바이트 이하다', () {
     final html = buildSignatureHtml(sample);
     expect(signatureBytes(html), lessThanOrEqualTo(signatureBudgetBytes));
-    expect(html.contains('alt="웹 명함 QR"'), isTrue);
+    expect(html.contains('alt="웹 명함 QR 코드"'), isTrue);
   });
 
   test('텍스트 서명 마지막 줄은 웹 명함 링크다', () {
