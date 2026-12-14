@@ -1,6 +1,6 @@
 import 'card_identity.dart';
 import 'card_profile.dart';
-import 'profile_codec.dart' show qrBudgetBytes, utf8Length, webcardUrlFor;
+import 'profile_codec.dart' show utf8Length, webcardUrlFor;
 
 /// 서명 HTML 예산(UTF-8 바이트). `spec/signature-spec.md` §1.
 ///
