@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 
 import 'core/app_info.dart';
+import 'core/design_preset.dart';
 import 'data/profile_store.dart';
 import 'ui/library_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 디자인 프리셋은 웹과 같은 파일(docs/design-presets.json)의 사본이다.
+  // 읽지 못하면 기본 프리셋 하나로 계속 동작한다.
+  try {
+    await DesignPresets.load();
+  } catch (_) {
+    // 에셋이 없어도 명함 기능은 그대로 쓸 수 있다.
+  }
   runApp(DualCardApp(store: SharedPreferencesProfileStore()));
 }
 
