@@ -24,7 +24,7 @@
 ## 명함 디자인 (회사 CI)
 
 - 명함은 **실제 비율 91 × 55mm**로 그린다. 앞면은 회사 CI(마크·소속·대표색), 뒷면은 웹 명함 QR이다.
-- 편집기(`docs/index.html`)는 저장된 명함을 **명함 컬렉션**으로 보여 준다. 카드를 누르면 그 명함을 편집하고, 「뒤면 (QR)」으로 QR을 본다.
+- 편집기(`docs/index.html`)는 저장된 명함을 **명함 컬렉션**으로 보여 준다. 카드를 누르면 그 명함을 편집하고, 「뒷면 (QR)」으로 QR을 본다.
 - 공개 웹 명함(`docs/c.html`)도 같은 카드 디자인으로 앞·뒤를 보여 준다. 모양은 `docs/card.css`·`docs/card-render.js` 한 벌을 같이 쓴다.
 - 디자인 값의 정본은 `docs/card-identity.json` 이다. 앱은 `app/lib/core/card_identity.dart` 로 같은 값을 쓴다. 스펙: `spec/card-design-spec.md`
 - 서명에는 웹 명함 QR이 들어가고, **웹과 앱이 같은 문자열**을 만든다(골든 `spec/fixtures/signature-sample.html`).
