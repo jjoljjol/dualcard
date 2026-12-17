@@ -29,9 +29,16 @@ const Map<String, String> shortKeys = <String, String>{
   'sns': 's',
   'logoUrl': 'l',
   'brandColor': 'c',
+  // 디자인 값. 웹카드(c.html)와 편집기(index.html)가 같은 키를 읽는다.
+  // 프리셋 id·색 2개·정렬은 짧아서 축약 프로필에도 남긴다(spec/design-spec.md).
+  'designPreset': 'x',
+  'designAccent': 'y',
+  'designAccent2': 'z',
+  'designAlign': 'k',
 };
 
 /// 축약 프로필에서 빼는 필드(spec §2). 남는 것은 이름·소속·직함·이메일·전화다.
+/// 디자인 값은 짧아서 여기서 빼지 않는다. 디자인을 잃으면 웹카드가 옛 모습으로 보인다.
 const List<String> abbreviatedOmittedFields = <String>[
   'englishName',
   'intro',

@@ -18,7 +18,7 @@ QR 링크와 이메일 서명 HTML로 명함을 전달한다.
 |---|---|
 | 명함 여러 장 CRUD (이름·소속·직함·전화·이메일·링크·한 줄 소개) | `lib/ui/library_page.dart`, `lib/ui/edit_page.dart` |
 | 목록 카드 미리보기 (91:55, 명함 모습 그대로, 로고 캐시) | `lib/ui/card_preview.dart`, `lib/ui/card_style.dart` |
-| 디자인 프리셋 값 읽어 카드에 반영 (편집 UI는 다음 PR) | `lib/core/design_preset.dart`, `assets/design_presets.json` |
+| 디자인 만들기: 프리셋 8종 썸네일·강조색 2개·정렬·앞뒤 시안, 저장 | `lib/ui/design_page.dart`, `lib/core/design_preset.dart` |
 | QR 링크 (`c.html#<압축 프로필>`, 300바이트 예산, 오류정정 M) | `lib/ui/share_page.dart`, `lib/core/profile_codec.dart` |
 | 이메일 서명 HTML 복사 (4,500바이트 예산) + 텍스트 서명 | `lib/ui/share_page.dart`, `lib/core/signature_builder.dart` |
 | 저장하고 한 번에 QR 포함 서명 복사 (서식 클립보드) | `lib/ui/edit_page.dart`, `lib/ui/library_page.dart`, `lib/core/clipboard_signature.dart` |
@@ -49,8 +49,9 @@ QR 링크와 이메일 서명 HTML로 명함을 전달한다.
 - 저장된 명함에 **디자인 프리셋 값이 있으면** 그 배경·글자색·연락처 색·정렬·글꼴을 쓰고,
   없으면 `card_style.dart` 기본값을 쓴다(`DesignPresets.forProfile`). 프리셋 값은 웹과 같은
   파일(`assets/design_presets.json`, 정본 `docs/design-presets.json`)에서 읽는다.
-- 앱에서 디자인을 **고르거나 색을 바꾸는 화면은 아직 없다**(다음 PR). 이번에는 웹에서 만든
-  디자인 값을 읽어 카드에 반영하는 것까지만 한다.
+- 디자인을 고르는 화면은 `lib/ui/design_page.dart` 다. 목록 카드 아래 「디자인 만들기」나 카드 메뉴에서 열린다.
+  프리셋 8종 썸네일·강조색 2개·정렬·앞뒤 시안을 바로 바꾸고, 저장하면 프로필 JSON에 값이 들어간다.
+- 앱은 디자인을 고르고 저장하는 데까지다. PNG·PDF 인쇄 파일은 웹의 디자인 화면에서 저장한다.
 - 로고는 기기 보관본(`logoImage`)을 쓰고(사진 로고는 링크에 넣지 않는다), 바이트를 `LogoBytesCache`(최대 32개)에 캐시한다.
   같은 바이트를 돌려주므로 Flutter 이미지 캐시가 다시 쓰이고, `cacheWidth` 로 디코딩 크기를 제한한다.
 - 글이 넘치면 말줄임으로 자르되 이름은 항상 보인다. 카드 아래에는 이름·역할만 붙이고,
@@ -95,11 +96,12 @@ CI(`.github/workflows/flutter-ci.yml`)는 이 폴더를 `WORKING_DIR`로 잡고
 
 ## 미결·미검증
 
-- 앱의 디자인 편집 UI(프리셋 고르기·색 바꾸기·PNG/PDF 내보내기)는 다음 PR이다. 이번에는 프리셋 값을 읽어 카드 미리보기에만 쓴다.
+- 앱에서 PNG·PDF 내보내기는 아직 없다(다음 PR). 앱은 디자인 값 저장·카드 미리보기 반영까지다.
 - 서식 복사는 `ClipData.newHtmlText` 네이티브 채널로 넣는다. 실기기 Gmail·네이버·Outlook 붙여넣기 결과는 아직 확인하지 않았다(테스트는 채널 호출·폴백 경로만 덮는다).
 - 실기기 공유 시트(카카오톡·주소록·메일 앱으로 `.vcf` 전달)는 아직 확인하지 않았다. 받는 앱이 없거나 공유가 실패하면 연락처 내용 + 웹카드 링크를 복사하는 폴백을 탄다.
 - `share_plus` 는 11.x 로 고정한다. 12.x 이상은 Android Gradle Plugin 8.12.1 이상을 요구하는데 이 프로젝트는 8.11.1 이다(Gradle/AGP 올리기는 별도 작업).
 - 실기기에서 QR 스캔, 메일 서비스별 서명 붙여넣기, 주소록 저장은 아직 확인하지 않았다.
 - 로고 이미지 선택은 `image_picker`(Android 사진 선택기)를 쓴다. 실기기 갤러리에서 직접 확인해야 한다. 테스트는 '고른 파일 바이트 → 리사이즈·인코딩' 경로(`prepareLogo`)만 덮는다.
 - 목록 카드 미리보기는 위젯 테스트(비율·긴 글자·로고 캐시·20장 스크롤)로만 확인했다. 이 환경에 안드로이드 SDK·기기·에뮬레이터가 없어 화면으로는 보지 못했다.
+- 디자인 화면도 위젯 테스트로만 확인했다(프리셋 8종·정렬·앞뒤·강조색·저장). 안드로이드 화면으로는 보지 못했다.
 - NFC 태그는 v0 범위 밖이다.
