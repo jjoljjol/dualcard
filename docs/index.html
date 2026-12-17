@@ -3,40 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>내명함만들기 — 멀티 명함 · 이메일 서명</title>
-<meta name="description" content="본캐·부캐 명함을 나눠 관리하고, 이메일 서명 HTML과 공개 웹 명함을 만드는 정적 웹앱">
+<title>내명함만들기 — 내 명함을 만드는 앱</title>
+<meta name="description" content="역할마다 명함을 쉽게 만드는 앱. 회사·개인 명함을 각각 만들고, 메일 서명과 QR·연락처 파일, 웹 명함 링크로 전달합니다.">
 <meta name="application-name" content="내명함만들기">
 <meta name="apple-mobile-web-app-title" content="내명함만들기">
 <meta property="og:type" content="website">
-<meta property="og:title" content="내명함만들기 웹 명함">
-<meta property="og:description" content="내명함만들기로 만든 웹 명함입니다.">
+<meta property="og:title" content="내명함만들기 명함 스튜디오">
+<meta property="og:description" content="내 명함을 회사 CI로 만들고, QR 서명과 웹 명함으로 건넨다.">
+<link rel="stylesheet" href="card.css">
 <style>
-  :root{--ink:#17202b;--muted:#5b6b7c;--line:#d9e1ea;--accent:#2563eb;--accent-dark:#1d4ed8;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--bg:#eef2f7;--card:#fff}
+  :root{
+    --ink:#101b2d;--muted:#5b6b7c;--line:#d9e1ea;--accent:#2f6bff;--accent-dark:#1d4ed8;
+    --ok:#15803d;--warn:#b45309;--bad:#b91c1c;--bg:#eef2f7;--card:#fff;--night:#0b1730;
+  }
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink)}
-  header{background:#fff;border-bottom:1px solid var(--line)}
-  .wrap{max-width:1120px;margin:0 auto;padding:20px}
-  header .wrap{padding-top:16px;padding-bottom:16px}
-  h1{margin:0;font-size:24px;letter-spacing:-.02em}
-  h1 .sub{display:block;margin-top:4px;font-size:13px;font-weight:400;color:var(--muted)}
-  h2{margin:0 0 14px;font-size:16px}
-  .grid{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}
-  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .wrap{max-width:1160px;margin:0 auto;padding:20px}
+  header{background:var(--night);color:#fff}
+  header .wrap{padding:22px 20px 24px;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+  .brandline{display:flex;align-items:center;gap:12px}
+  .brandmark{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--accent);font-weight:800;letter-spacing:-.03em}
+  .hero-brand{margin:0 0 2px;font-size:12px;font-weight:700;letter-spacing:.02em;color:#9fc0ff}
+  .lead{margin:14px 0 0;font-size:14px;line-height:1.7;color:#c5d3e8;max-width:680px}
+  /* header .wrap 이 flex 컨테이너라, 이 목록이 flex 아이템으로 3열 폭(746px)까지 벌어져 모바일에서 가로로 넘쳤다. */
+  .hero-list{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;max-width:900px;width:100%;flex:1 1 100%;min-width:0}
+  .hero-list li{position:relative;padding-left:14px;font-size:12.5px;line-height:1.55;color:#a9bad2}
+  .hero-list li::before{content:"";position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:99px;background:var(--accent)}
+  .hero-list strong{display:block;font-size:13px;font-weight:700;color:#fff}
+  @media(max-width:600px){.hero-list{grid-template-columns:1fr}}
+  h1{margin:0;font-size:23px;letter-spacing:-.02em}
+  h1 .sub{display:block;margin-top:5px;font-size:13px;font-weight:400;color:#c5d3e8;letter-spacing:0}
+  header p{margin:0;font-size:12.5px;color:#a9bad2}
+  h2{margin:0 0 4px;font-size:16px}
+  .grid{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start;margin-top:18px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
-  /* 명함 목록: 생성한 명함 모습 그대로(91:55)를 축소해 보여준다.
-     색·글자 비율은 공개 웹카드(docs/c.html)와 같다. 앱(CardStyle)도 같은 값을 쓴다. */
-  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:10px}
-  .carditem{border:0;background:none;padding:0;text-align:left;cursor:pointer}
-  .bizcard{position:relative;width:100%;aspect-ratio:91/55;min-height:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:10px;color:#17202b}
-  .carditem[aria-selected="true"] .bizcard{border-color:var(--accent);box-shadow:0 0 0 2px #bfdbfe}
-  .bizcard img{display:block;max-height:18px;max-width:70px;margin-bottom:4px}
-  .bizcard .n{font-size:13px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bizcard .en{font-size:7px;line-height:1.2;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bizcard .r{font-size:7.5px;line-height:1.3;color:#334155;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bizcard .i{font-size:6.5px;line-height:1.3;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bizcard .c{margin-top:3px;padding-top:3px;border-top:1px solid var(--line);font-size:6.5px;line-height:1.3;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cardcap{margin-top:6px;font-size:13px;font-weight:600}
-  .cardcap small{display:block;font-size:11px;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sectionhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:14px}
+  .sectionhead .hint{margin:0}
+  .profiles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .profile-tab{border:1px solid var(--line);background:#f7fafc;border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer}
+  .profile-tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
   label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 5px}
   label:first-of-type{margin-top:0}
   input,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
@@ -44,6 +50,9 @@
   textarea{resize:vertical;min-height:56px}
   .hint{font-size:12px;color:var(--muted);line-height:1.55;margin:8px 0 0}
   .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .brandrow{display:flex;gap:8px;align-items:center;margin-top:0}
+  .brandrow input[type=color]{width:46px;height:42px;padding:3px;border-radius:9px;flex:0 0 auto}
+  .brandrow input[type=color]::-webkit-color-swatch{border:0;border-radius:6px}
   button{font:inherit;font-size:13px;border-radius:9px;border:1px solid var(--line);background:#fff;padding:9px 13px;cursor:pointer}
   button:hover{border-color:#aebdd0}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
@@ -60,9 +69,6 @@
   details{margin-top:14px}
   summary{cursor:pointer;font-size:13px;color:var(--muted)}
   details textarea{margin-top:8px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;min-height:120px}
-  .logobox{display:flex;gap:12px;align-items:center;margin-top:8px;border:1px solid var(--line);border-radius:9px;padding:8px;background:#fff}
-  .logobox[hidden]{display:none}
-  .logobox img{display:block;max-width:160px;max-height:56px}
   .linkbox{word-break:break-all;background:#f7fafc;border:1px solid var(--line);border-radius:9px;padding:11px;font-size:12px;line-height:1.6}
   .qr{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-top:14px}
   #qrcode{width:196px;height:196px;border:1px solid var(--line);border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;padding:10px}
@@ -70,22 +76,62 @@
   .notice{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.65}
   .notice strong{color:#92400e}
   footer{color:var(--muted);font-size:12px;line-height:1.6;padding-bottom:28px}
+
+  /* ---------- 명함 컬렉션 ---------- */
+  .collection__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px 20px}
+  .collection__item{margin:0;display:flex;flex-direction:column;gap:10px}
+  .collection__card{padding:0;border:0;background:none;cursor:pointer;border-radius:6px;transition:box-shadow .15s}
+  .collection__card:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+  .collection__item.is-active .collection__card{box-shadow:0 0 0 2px var(--accent),0 12px 26px rgba(16,27,45,.16)}
+  .collection__meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .collection__name{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:4px 6px;border:0;background:none;text-align:left;cursor:pointer}
+  .collection__label{font-size:13px;font-weight:800;color:var(--ink)}
+  .collection__sub{font-size:12px;color:var(--muted)}
+  .collection__item.is-active .collection__label{color:var(--accent-dark)}
+  .ghost{padding:6px 11px;font-size:12px;color:var(--muted)}
+  .ghost[aria-pressed="true"]{border-color:var(--accent);color:var(--accent-dark);font-weight:700}
+  .collection__empty{grid-column:1/-1;padding:22px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px;text-align:center}
+  .ci-swatch{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle;margin-right:5px;border:1px solid rgba(0,0,0,.08)}
 </style>
 <link rel="stylesheet" href="design.css">
 </head>
 <body>
 <header>
   <div class="wrap">
-    <h1>내명함만들기<span class="sub">본캐·부캐 명함을 나눠 관리하고, 이메일 서명과 웹 명함을 만듭니다. 프로필은 이 브라우저에만 저장됩니다.</span></h1>
+    <div class="brandline">
+      <span class="brandmark" aria-hidden="true">DC</span>
+      <div>
+        <p class="hero-brand">내명함만들기</p>
+        <h1>내 명함을 만드는 앱<span class="sub">역할마다 명함 한 장. 회사 CI로 앞면을 만들고, QR로 뒷면을 채웁니다.</span></h1>
+      </div>
+    </div>
+    <p>명함은 이 브라우저에만 저장됩니다. 서버·계정 없음.</p>
+    <p class="lead">역할마다 명함을 쉽게 만드는 앱입니다. dual은 "또 다른 나"라는 뜻입니다. 회사 명함과 개인 명함, 여러 역할의 명함을 각각 만듭니다. 만든 명함은 메일 서명과 링크, QR, 연락처 파일로 보냅니다. 받는 사람은 이 앱을 설치하지 않아도 됩니다.</p>
+    <ul class="hero-list">
+      <li><strong>명함 만들기</strong>이름·소속·직함·연락처에 회사 대표색을 더해 명함 한 장을 만듭니다.</li>
+      <li><strong>메일 서명으로 붙이기</strong>QR이 들어간 서명을 한 번 복사해 메일 서명 칸에 붙여넣습니다.</li>
+      <li><strong>QR·연락처 파일로 전달</strong>웹 명함 링크와 QR, .vcf 파일로 보냅니다. 상대는 앱이 필요 없습니다.</li>
+      <li><strong>실제 명함 모양으로 보기</strong>목록에서도 91:55 비율 카드로 앞면 CI와 뒷면 QR을 그대로 봅니다.</li>
+    </ul>
   </div>
 </header>
 
 <main class="wrap">
+  <section class="card" aria-labelledby="collection-title">
+    <div class="sectionhead">
+      <div>
+        <h2 id="collection-title">명함 컬렉션</h2>
+        <p class="hint">실제 명함 비율 <strong>91 × 55mm</strong>. 앞면은 회사 CI, 뒷면은 웹 명함 QR입니다. 명함을 누르면 아래 편집기가 그 명함으로 바뀝니다.</p>
+      </div>
+      <p class="hint" id="collectionCount"></p>
+    </div>
+    <div class="collection__grid" id="cardCollection" aria-live="polite"></div>
+  </section>
+
   <div class="grid">
     <section class="card" aria-labelledby="edit-title">
       <h2 id="edit-title">프로필 편집</h2>
-      <div class="cards" id="profileTabs" role="tablist" aria-label="명함 목록"></div>
-      <p class="hint" id="cardListHint">카드를 누르면 그 명함을 편집합니다. 아래 칸의 값이 카드에 바로 보입니다.</p>
+      <div class="profiles" id="profileTabs" role="tablist" aria-label="프로필 목록"></div>
 
       <label for="f-label">프로필 구분</label>
       <input id="f-label" data-field="label" placeholder="예: 본캐 (회사), 부캐 (인디)">
@@ -101,6 +147,13 @@
 
       <label for="f-title">직함</label>
       <input id="f-title" data-field="title" autocomplete="organization-title" placeholder="제품팀 리더">
+
+      <label for="f-brandColor">회사 대표색 (CI)</label>
+      <div class="brandrow">
+        <input type="color" id="brandSwatch" value="#2f6bff" aria-label="회사 대표색 고르기">
+        <input id="f-brandColor" data-field="brandColor" maxlength="7" placeholder="비우면 기본 파랑 #2f6bff">
+      </div>
+      <p class="hint">명함 앞면 아래 띠와 서명 강조선 색입니다. 6자리 16진수로 씁니다. 예: <code>#0f766e</code></p>
 
       <label for="f-email">이메일</label>
       <input id="f-email" data-field="email" type="email" autocomplete="email" placeholder="gildong@example.com">
@@ -119,15 +172,7 @@
 
       <label for="f-logoUrl">로고 URL (선택)</label>
       <input id="f-logoUrl" data-field="logoUrl" type="url" placeholder="https://example.com/logo.png">
-      <p class="hint">이메일 서명에 넣을 로고 주소입니다. 누구나 열 수 있는 공개 고정 URL이어야 합니다. 권장 크기 120×40px. 서명에 이미지를 넣어도 이름·연락처는 텍스트로 남습니다.</p>
-
-      <label for="f-logoFile">회사 로고 이미지 (선택)</label>
-      <input id="f-logoFile" type="file" accept="image/jpeg,image/png">
-      <div class="logobox" id="logoBox" hidden>
-        <img id="logoImg" alt="고른 회사 로고 미리보기">
-        <button type="button" id="removeLogo">로고 지우기</button>
-      </div>
-      <p class="hint" id="logoStatus">JPEG·PNG를 고르면 긴 변 512px·200KB 이하로 줄여 이 브라우저에 저장합니다. 로고 이미지는 공유 웹카드에 작은 미리보기로만 실리고, 축약 프로필에서는 빠집니다. 로고가 없어도 명함은 그대로 동작합니다.</p>
+      <p class="hint">이메일 서명에 넣을 로고 <b>주소</b>입니다. 누구나 열 수 있는 공개 고정 URL이어야 하고, 권장 크기 120×40px입니다. 로고가 없으면 소속 첫 글자로 CI 마크를 그립니다. 사진 로고 파일은 웹카드 링크에 넣지 않습니다(링크·QR 용량).</p>
 
       <div class="row">
         <button type="button" id="addProfile">+ 프로필 추가</button>
@@ -144,20 +189,21 @@
 
       <section class="card" aria-labelledby="sig-title">
         <h2 id="sig-title">이메일 서명 (QR 포함)</h2>
+        <p class="hint" style="margin-top:0">① 명함 입력(자동 저장) → ② 「서식 복사」 → ③ 메일 서명 칸에 붙여넣기. 서명 오른쪽 QR은 웹 명함으로 연결됩니다. 앱도 같은 서명을 만듭니다.</p>
         <div class="preview" id="signaturePreview" aria-label="서명 미리보기"></div>
 
         <div class="meter"><span>서명 HTML 크기 (예산 4,500바이트)</span><strong id="signatureBytes">0 / 4,500 bytes</strong></div>
         <div class="bar" aria-hidden="true"><i id="signatureBar"></i></div>
         <p class="status" id="signatureStatus" role="status"></p>
 
-        <p class="hint" id="signatureStep">① 명함 입력(자동 저장) → ② 「서식 복사」 → ③ 메일 서명 칸에 붙여넣기. QR이 함께 들어갑니다.</p>
-        <p class="status" id="qrSignatureStatus" role="status"></p>
-
         <div class="row">
           <button type="button" class="primary" id="copyRich">서식 복사 (Gmail·Outlook)</button>
           <button type="button" class="primary" id="copyHtml">HTML 코드 복사 (네이버)</button>
         </div>
-        <p class="hint">Gmail·Outlook은 「서식 복사」 후 서명 설정 칸에 붙여넣으세요. 네이버 메일은 HTML 편집 모드에서 「HTML 코드 복사」한 소스를 붙여넣으세요.</p>
+        <p class="hint">Gmail·Outlook은 「서식 복사」 후 서명 설정 칸에 붙여넣으세요. 네이버 메일은 HTML 편집 모드에서 「HTML 코드 복사」한 소스를 붙여넣으세요. 메일에서 원격 이미지를 막으면 QR만 안 보이고 이름·연락처·링크는 남습니다.</p>
+        <div class="notice" style="margin-top:14px">
+          <strong>QR 이미지는 외부 QR 서비스가 그립니다.</strong> 서명의 QR 이미지는 무료 QR 생성 서비스(<code>api.qrserver.com</code>)에서 만들어집니다. 메일을 받은 사람이 그 이미지를 불러올 때, QR에 담긴 웹 명함 링크(이름·소속·연락처 등)가 그 서비스 서버로 함께 전송되고 접속 기록이 남을 수 있습니다. 외부 전송을 피하려면 서명에 QR을 넣지 말고 웹 명함 링크만 넣으세요.
+        </div>
         <p class="status" id="copyStatus" role="status"></p>
 
         <details>
@@ -199,18 +245,28 @@
   </div>
 
   <footer>
-    내명함만들기 Track A (정적 웹앱) · 프로필은 브라우저 localStorage에만 저장되고, 웹카드는 URL 프래그먼트(#)에만 담깁니다. 서버 저장은 없습니다.
+    내명함만들기 Track A (정적 웹앱) · 명함 디자인 값은 <code>docs/card-identity.json</code> 한 곳에 있고 앱과 같은 값을 씁니다. 프로필은 브라우저 localStorage에만 저장되고, 웹카드는 URL 프래그먼트(#)에만 담깁니다. 서버 저장은 없습니다. 다만 메일 서명의 QR 이미지는 외부 QR 서비스(<code>api.qrserver.com</code>)가 그리며, 수신자가 그 이미지를 불러올 때 웹 명함 링크가 그 서버로 전달됩니다.
   </footer>
 </main>
 
+<script src="card-render.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 (function(){
 'use strict';
 
 /* ---------- core (DOM 없이도 검증 가능하게 분리) ---------- */
+/* 값의 정본: docs/card-identity.json — 앱 app/lib/core/card_identity.dart 와 같아야 한다. */
 var SIGNATURE_BUDGET = 4500;
 var QR_BUDGET = 300;
+var DEFAULT_ACCENT = '#2f6bff';
+var QR_ENDPOINT = 'https://api.qrserver.com/v1/create-qr-code/';
+var QR_IMAGE_PX = 224;
+var QR_DISPLAY_PX = 112;
+var QR_ECC = 'M';
+var QR_QUIET_ZONE = 1;
+var WEBCARD_BASE = 'https://jjoljjol.github.io/dualcard/c.html';
+var SIGNATURE_ACCENT_BAR_PX = 3;
 
 function clean(v){ return String(v == null ? '' : v).trim(); }
 
@@ -230,88 +286,64 @@ function safeUrl(v){
 function displayUrl(u){ return u.replace(/^https?:\/\//i,'').replace(/\/$/,''); }
 function byteLength(s){ return new TextEncoder().encode(s).length; }
 
-/* ---------- 회사 로고 이미지 (로컬 파일 → 리사이즈 → data URL) ---------- */
-var LOGO_MAX_EDGE = 512;        /* 긴 변 */
-var LOGO_MAX_BYTES = 200 * 1024; /* 줄인 뒤 상한 */
-var LOGO_THUMB_MAX_CHARS = 700;  /* 공유 링크에 싱는 미리보기 상한(문자) */
+/* 명함 렌더러는 docs/card-render.js 한 파일에 있다(docs/c.html 과 공유). 색 규칙도 그쪽이 정본이다. */
+var CardKit = (typeof window !== 'undefined' && window.DualCardCard) ||
+  (typeof globalThis !== 'undefined' && globalThis.DualCardCard) || null;
 
-/* 고른 파일을 읽어 Image로 만든다. 읽지 못하면 reject. */
-function loadImageFile(file){
-  return new Promise(function(resolve, reject){
-    var url = URL.createObjectURL(file);
-    var image = new Image();
-    image.onload = function(){ resolve({ image: image, url: url }); };
-    image.onerror = function(){
-      URL.revokeObjectURL(url);
-      reject(new Error('이미지를 읽을 수 없습니다. JPEG 또는 PNG 파일을 골라주세요.'));
-    };
-    image.src = url;
+/* 회사 대표색. 6자리 16진수만 받는다. 그 밖의 값은 기본값으로 되돌린다. */
+function brandColorOf(p){
+  if(CardKit) return CardKit.brandColorOf(p);
+  var c = clean(p && p.brandColor).toLowerCase();
+  if(/^#[0-9a-f]{6}$/.test(c)) return c;
+  if(/^[0-9a-f]{6}$/.test(c)) return '#' + c;
+  return DEFAULT_ACCENT;
+}
+
+/* 짧은 키 JSON -> UTF-8 -> base64url. 빈 값은 빼서 QR 예산을 지킨다. */
+var KEY_MAP = { name:'n', englishName:'e', org:'o', title:'t', email:'m', phone:'p', website:'w', intro:'d', sns:'s', logoUrl:'l', brandColor:'c', designPreset:'x', designAccent:'y', designAccent2:'z', designAlign:'k' };
+var REV_MAP = {};
+Object.keys(KEY_MAP).forEach(function(k){ REV_MAP[KEY_MAP[k]] = k; });
+
+function encodeProfile(p, abbreviated){
+  var short = {};
+  Object.keys(KEY_MAP).forEach(function(field){
+    if(abbreviated && ['englishName','intro','sns','logoUrl','website'].indexOf(field) >= 0) return;
+    var v = clean(p[field]);
+    /* 기본 CI 색은 링크에 싣지 않는다. 값이 같으면 QR 페이로드만 늘어난다. */
+    if(field === 'brandColor' && brandColorOf(p) === DEFAULT_ACCENT) return;
+    if(v) short[KEY_MAP[field]] = v;
   });
+  var bytes = new TextEncoder().encode(JSON.stringify(short));
+  var bin = '';
+  bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 
-/* 긴 변을 maxEdge 이하로 줄인 캔버스. 투명 배경은 흰색으로 채운다. */
-function fitCanvas(image, maxEdge){
-  var w = image.naturalWidth || image.width;
-  var h = image.naturalHeight || image.height;
-  var longEdge = Math.max(w, h);
-  var scale = longEdge > maxEdge ? maxEdge / longEdge : 1;
-  var cw = Math.max(1, Math.round(w * scale));
-  var ch = Math.max(1, Math.round(h * scale));
-  var canvas = document.createElement('canvas');
-  canvas.width = cw; canvas.height = ch;
-  var ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, cw, ch);
-  ctx.drawImage(image, 0, 0, cw, ch);
-  return canvas;
+function decodeProfile(fragment){
+  var s = clean(fragment).replace(/^#/,'').replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length % 4) s += '=';
+  var bin = atob(s);
+  var bytes = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  var short = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+  var p = {};
+  Object.keys(short).forEach(function(k){ if(REV_MAP[k]) p[REV_MAP[k]] = short[k]; });
+  return p;
 }
 
-/* 품질을 낮춰 가며 JPEG data URL을 만든다. 상한을 넘으면 null. */
-function jpegUnder(canvas, maxBytes, maxChars){
-  var qualities = [0.85, 0.75, 0.65, 0.5, 0.4, 0.3, 0.2];
-  for(var i = 0; i < qualities.length; i++){
-    var url = canvas.toDataURL('image/jpeg', qualities[i]);
-    var fitsBytes = maxBytes == null || url.length <= maxBytes * 1.37;
-    var fitsChars = maxChars == null || url.length <= maxChars;
-    if(fitsBytes && fitsChars) return url;
-  }
-  return null;
+/* 웹 명함 링크. 앱(app/lib/core/profile_codec.dart)과 같은 주소를 쓴다. */
+function webcardUrl(p, abbreviated){
+  return WEBCARD_BASE + '#' + encodeProfile(p, abbreviated);
 }
 
-/* 링크에 실을 작은 미리보기. 단색이 많은 로고는 PNG가 작다. 상한을 넘으면 null. */
-function thumbUnder(canvas, maxChars){
-  var png = canvas.toDataURL('image/png');
-  if(png.length <= maxChars) return png;
-  return jpegUnder(canvas, null, maxChars);
+/* 서명에 넣는 QR 이미지 주소. 앱과 같은 규칙(224px, 오류정정 M, 여백 1). */
+function signatureQrUrl(webcard){
+  return QR_ENDPOINT + '?size=' + QR_IMAGE_PX + 'x' + QR_IMAGE_PX +
+    '&ecc=' + QR_ECC + '&qzone=' + QR_QUIET_ZONE +
+    '&data=' + encodeURIComponent(webcard);
 }
 
-/* 파일 → { imageUrl: 보관용, thumbUrl: 링크용 }. 읽지 못하면 Error. */
-function prepareLogoFile(file){
-  return loadImageFile(file).then(function(loaded){
-    try{
-      var imageUrl = jpegUnder(fitCanvas(loaded.image, LOGO_MAX_EDGE), LOGO_MAX_BYTES, null);
-      if(!imageUrl) throw new Error('로고를 200KB 이하로 줄이지 못했습니다. 더 단순한 이미지를 써주세요.');
-      var thumbUrl = '';
-      var edges = [96, 72, 56, 40, 32, 24];
-      for(var i = 0; i < edges.length && !thumbUrl; i++){
-        thumbUrl = thumbUnder(fitCanvas(loaded.image, edges[i]), LOGO_THUMB_MAX_CHARS) || '';
-      }
-      return { imageUrl: imageUrl, thumbUrl: thumbUrl };
-    } finally {
-      URL.revokeObjectURL(loaded.url);
-    }
-  });
-}
-
-function safeImageDataUrl(v){
-  var s = clean(v);
-  return /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s) ? s : '';
-}
-
-function buildSignature(p, options){
-  var opts = options || {};
-  var withQr = opts.qr !== false;
-  var target = signatureTarget(p);
+function buildSignature(p){
   var name = escapeHtml(p.name) || '이름';
   var english = escapeHtml(p.englishName);
   var org = escapeHtml(p.org);
@@ -322,19 +354,23 @@ function buildSignature(p, options){
   var website = safeUrl(p.website);
   var sns = safeUrl(p.sns);
   var logo = safeUrl(p.logoUrl);
+  var accent = brandColorOf(p);
+  /* QR과 감싼 링크는 같은 웹카드 주소를 쓴다. 300바이트 초과 여부는 화면이 알린다. */
+  var cardLink = webcardUrl(p, false);
+  var qr = signatureQrUrl(cardLink);
   var font = "Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif";
   var lines = [];
 
-  lines.push('<!--[if mso]><table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:' + font + ';"><![endif]-->');
-  lines.push('<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;font-family:' + font + ';color:#17202b;">');
+  lines.push('<!--[if mso]><table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0"><tr><td style="font-family:' + font + ';"><![endif]-->');
+  lines.push('<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;font-family:' + font + ';color:#101b2d;">');
   lines.push('<tr>');
 
   if(logo){
     lines.push('<td valign="top" style="padding:2px 14px 2px 0;"><img src="' + escapeHtml(logo) + '" width="120" height="40" alt="' + (org || name) + ' 로고" style="display:block;border:0;outline:none;text-decoration:none;"></td>');
   }
 
-  lines.push('<td valign="top" style="border-left:3px solid #2563eb;padding:2px 0 2px 14px;">');
-  lines.push('<div style="font-size:18px;line-height:24px;font-weight:bold;color:#17202b;">' + name +
+  lines.push('<td valign="top" style="border-left:' + SIGNATURE_ACCENT_BAR_PX + 'px solid ' + accent + ';padding:2px 0 2px 14px;">');
+  lines.push('<div style="font-size:18px;line-height:24px;font-weight:bold;color:#101b2d;">' + name +
     (english ? ' <span style="font-size:13px;font-weight:normal;color:#5b6b7c;">' + english + '</span>' : '') + '</div>');
 
   var role = [title, org].filter(Boolean).join(' · ');
@@ -342,26 +378,18 @@ function buildSignature(p, options){
   if(intro) lines.push('<div style="font-size:13px;line-height:19px;color:#5b6b7c;padding-top:4px;">' + intro + '</div>');
 
   var contacts = [];
-  if(email) contacts.push('<a href="mailto:' + escapeHtml(email) + '" style="color:#2563eb;text-decoration:none;">' + escapeHtml(email) + '</a>');
-  if(phone) contacts.push('<a href="tel:' + escapeHtml(phone.replace(/[^+\d]/g,'')) + '" style="color:#2563eb;text-decoration:none;">' + escapeHtml(phone) + '</a>');
-  if(website) contacts.push('<a href="' + escapeHtml(website) + '" style="color:#2563eb;text-decoration:none;">' + escapeHtml(displayUrl(website)) + '</a>');
-  if(sns) contacts.push('<a href="' + escapeHtml(sns) + '" style="color:#2563eb;text-decoration:none;">SNS</a>');
+  if(email) contacts.push('<a href="mailto:' + escapeHtml(email) + '" style="color:' + accent + ';text-decoration:none;">' + escapeHtml(email) + '</a>');
+  if(phone) contacts.push('<a href="tel:' + escapeHtml(phone.replace(/[^+\d]/g,'')) + '" style="color:' + accent + ';text-decoration:none;">' + escapeHtml(phone) + '</a>');
+  if(website) contacts.push('<a href="' + escapeHtml(website) + '" style="color:' + accent + ';text-decoration:none;">' + escapeHtml(displayUrl(website)) + '</a>');
+  if(sns) contacts.push('<a href="' + escapeHtml(sns) + '" style="color:' + accent + ';text-decoration:none;">SNS</a>');
   if(contacts.length){
     lines.push('<div style="font-size:13px;line-height:20px;color:#334155;padding-top:6px;">' + contacts.join(' &nbsp;|&nbsp; ') + '</div>');
   }
 
   lines.push('</td>');
-
-  /* QR 칸. 이미지가 막혀도 같은 주소로 열 수 있게 링크로 감싼다. */
-  lines.push('<td valign="top" style="padding:2px 0 2px 14px;border-left:1px solid #d9e1ea;">');
-  lines.push('<a href="' + escapeHtml(target.url) + '" style="color:#2563eb;text-decoration:none;display:block;text-align:center;">');
-  if(withQr){
-    lines.push('<img src="' + escapeHtml(qrImageUrl(target.url)) + '" width="' + QR_SIGNATURE_PX + '" height="' + QR_SIGNATURE_PX +
-      '" alt="웹 명함 QR" style="display:block;border:0;outline:none;text-decoration:none;margin:0 auto;">');
-  }
-  lines.push('<span style="font-size:11px;line-height:16px;">명함 열기</span>');
-  lines.push('</a></td>');
-
+  lines.push('<td valign="top" style="padding:2px 0 0 18px;"><a href="' + escapeHtml(cardLink) + '" style="text-decoration:none;">' +
+    '<img src="' + escapeHtml(qr) + '" width="' + QR_DISPLAY_PX + '" height="' + QR_DISPLAY_PX + '" alt="웹 명함 QR 코드" style="display:block;border:0;outline:none;text-decoration:none;"></a>' +
+    '<div style="font-size:11px;line-height:15px;color:#5b6b7c;padding-top:4px;text-align:center;">웹 명함</div></td>');
   lines.push('</tr></table>');
   lines.push('<!--[if mso]></td></tr></table><![endif]-->');
   return lines.join('\n');
@@ -377,7 +405,7 @@ function buildPlainSignature(p){
   var contacts = [clean(p.email), clean(p.phone), safeUrl(p.website), safeUrl(p.sns)].filter(Boolean);
   if(contacts.length) out.push(contacts.join(' | '));
   /* 이미지가 막힌 메일 클라이언트에서도 명함을 열 수 있게 링크를 남긴다. */
-  out.push(signatureTarget(p).url);
+  out.push(webcardUrl(p, false));
   return out.join('\n');
 }
 
@@ -410,41 +438,18 @@ function buildVCard(p){
   return lines.join('\r\n') + '\r\n';
 }
 
-/* 짧은 키 JSON -> UTF-8 -> base64url. 빈 값은 빼서 QR 예산을 지킨다. */
-var KEY_MAP = { name:'n', englishName:'e', org:'o', title:'t', email:'m', phone:'p', website:'w', intro:'d', sns:'s', logoUrl:'l', logoThumb:'g', designPreset:'x', designAccent:'y', designAccent2:'z', designAlign:'k' };
-/* logoImage(고른 이미지 원본, 최대 200KB)는 링크에 넣지 않는다. 링크에는 logoThumb(700자 이하)만 싣는다. */
-var REV_MAP = {};
-Object.keys(KEY_MAP).forEach(function(k){ REV_MAP[KEY_MAP[k]] = k; });
-
-function encodeProfile(p, abbreviated){
-  var short = {};
-  Object.keys(KEY_MAP).forEach(function(field){
-    if(abbreviated && ['englishName','intro','sns','logoUrl','logoThumb','website'].indexOf(field) >= 0) return;
-    var v = clean(p[field]);
-    if(v) short[KEY_MAP[field]] = v;
-  });
-  var bytes = new TextEncoder().encode(JSON.stringify(short));
-  var bin = '';
-  bytes.forEach(function(b){ bin += String.fromCharCode(b); });
-  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-}
-
-function decodeProfile(fragment){
-  var s = clean(fragment).replace(/^#/,'').replace(/-/g,'+').replace(/_/g,'/');
-  while(s.length % 4) s += '=';
-  var bin = atob(s);
-  var bytes = new Uint8Array(bin.length);
-  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
-  var short = JSON.parse(new TextDecoder('utf-8').decode(bytes));
-  var p = {};
-  Object.keys(short).forEach(function(k){ if(REV_MAP[k]) p[REV_MAP[k]] = short[k]; });
-  return p;
+/* ---------- 명함 마크업 (docs/card-render.js, docs/c.html 과 같은 파일) ---------- */
+function cardMarkup(p, qrId){
+  if(!CardKit) return '<div class="bizcard__face bizcard__front"><div class="bizcard__name">' + escapeHtml(clean(p.name) || '이름 없음') + '</div></div>';
+  return CardKit.render(p, qrId);
 }
 
 var core = {
   SIGNATURE_BUDGET: SIGNATURE_BUDGET, QR_BUDGET: QR_BUDGET,
-  buildSignature: buildSignature, buildPlainSignature: buildPlainSignature,
+  WEBCARD_BASE: WEBCARD_BASE, DEFAULT_ACCENT: DEFAULT_ACCENT,
+  buildSignature: buildSignature, buildPlainSignature: buildPlainSignature, signatureQrUrl: signatureQrUrl,
   buildVCard: buildVCard, encodeProfile: encodeProfile, decodeProfile: decodeProfile,
+  webcardUrl: webcardUrl, brandColorOf: brandColorOf, cardMarkup: cardMarkup,
   byteLength: byteLength, splitKoreanName: splitKoreanName
 };
 if(typeof window !== 'undefined') window.DualCardCore = core;
@@ -455,14 +460,16 @@ if(typeof document === 'undefined' || !document.getElementById('profileTabs')) r
 
 var STORAGE_KEY = 'dualcard.profiles.v1';
 var SAMPLES = [
-  { id:'sample-main', label:'본캐 (회사)', name:'홍길동', englishName:'', org:'(주)예시테크', title:'제품팀 리더',
-    email:'gildong@example.com', phone:'010-0000-0000', website:'https://example.com', intro:'제품을 만듭니다.', sns:'', logoUrl:'' },
+  { id:'sample-main', label:'본캐 (회사)', name:'홍길동', englishName:'Gildong Hong', org:'(주)예시테크', title:'제품팀 리더',
+    email:'gildong@example.com', phone:'010-0000-0000', website:'https://example.com', intro:'제품을 만듭니다.', sns:'', logoUrl:'', brandColor:'#2f6bff' },
   { id:'sample-side', label:'부캐 (인디)', name:'이샘플', englishName:'', org:'샘플 스튜디오', title:'메이커',
-    email:'sample@example.com', phone:'010-0000-0001', website:'https://example.org', intro:'작은 앱을 만듭니다.', sns:'', logoUrl:'' }
+    email:'sample@example.org', phone:'010-0000-0001', website:'https://example.org', intro:'작은 앱을 만듭니다.', sns:'', logoUrl:'', brandColor:'#0f766e' }
 ];
 
 var state = load();
 var abbreviated = false;
+var flipped = {};
+var collectionTimer = null;
 
 function load(){
   try{
@@ -480,92 +487,18 @@ function active(){
 }
 function $(id){ return document.getElementById(id); }
 
-/* 명함 목록 카드. 생성한 명함 모습 그대로(91:55)를 축소해 그린다. */
-function node(tag, className, text){
-  var el = document.createElement(tag);
-  if(className) el.className = className;
-  if(text != null) el.textContent = text;
-  return el;
-}
-
-function cardPreview(p){
-  var card = node('div', 'bizcard', null);
-  /* 저장된 디자인(design.js)을 목록 카드에도 그대로 쓴다. 없으면 기본 카드 값이다. */
-  var design = (typeof window !== 'undefined' && window.DualCardDesignStyles)
-    ? window.DualCardDesignStyles.forProfile(p) : null;
-  if(design){
-    card.style.background = design.background;
-    card.style.color = design.ink;
-    card.style.borderColor = design.line;
-    card.style.fontFamily = design.fontCss;
-    card.style.textAlign = design.align === 'center' ? 'center' : 'left';
-    card.style.alignItems = design.align === 'center' ? 'center' : 'stretch';
-  }
-  /* 공개 로고 URL을 먼저 쓰고, 없으면 링크에 실린 작은 미리보기를 그린다. */
-  var logo = safeUrl(p.logoUrl) || safeImageDataUrl(p.logoThumb);
-  if(logo){
-    var img = document.createElement('img');
-    img.src = logo;
-    img.alt = (clean(p.org) || clean(p.name) || '명함') + ' 로고';
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.addEventListener('error', function(){ img.remove(); });
-    if(design && design.align === 'center') img.style.marginLeft = 'auto', img.style.marginRight = 'auto';
-    card.appendChild(img);
-  }
-  var top = node('div', '', null);
-  var nameEl = node('div', 'n', clean(p.name) || '이름 없음');
-  if(design) nameEl.style.color = design.ink;
-  top.appendChild(nameEl);
-  if(clean(p.englishName)){
-    var enEl = node('div', 'en', clean(p.englishName));
-    if(design) enEl.style.color = design.muted;
-    top.appendChild(enEl);
-  }
-  var role = [clean(p.title), clean(p.org)].filter(Boolean).join(' · ');
-  if(role){
-    var roleEl = node('div', 'r', role);
-    if(design) roleEl.style.color = design.ink;
-    top.appendChild(roleEl);
-  }
-  if(clean(p.intro)){
-    var introEl = node('div', 'i', clean(p.intro));
-    if(design) introEl.style.color = design.muted;
-    top.appendChild(introEl);
-  }
-  card.appendChild(top);
-  var contacts = [clean(p.phone), clean(p.email)].filter(Boolean).join('  ·  ');
-  if(contacts){
-    var contactEl = node('div', 'c', contacts);
-    if(design){ contactEl.style.color = design.accent; contactEl.style.borderTopColor = design.line; }
-    card.appendChild(contactEl);
-  }
-  return card;
-}
-
 function renderTabs(){
   var box = $('profileTabs');
   box.innerHTML = '';
-  if(!state.profiles.length){
-    box.appendChild(node('p', 'status', '아직 명함이 없습니다. 「+ 프로필 추가」로 첫 명함을 만드세요.'));
-    return;
-  }
   state.profiles.forEach(function(p){
-    var item = node('div', 'carditem', null);
-    item.setAttribute('role', 'tab');
-    item.tabIndex = 0;
-    item.setAttribute('aria-selected', p.id === state.activeId ? 'true' : 'false');
-    item.appendChild(cardPreview(p));
-    var cap = node('div', 'cardcap', clean(p.name) || clean(p.label) || '이름 없는 명함');
-    var role = [clean(p.title), clean(p.org)].filter(Boolean).join(' · ');
-    if(role) cap.appendChild(node('small', '', role));
-    item.appendChild(cap);
-    var select = function(){ state.activeId = p.id; abbreviated = false; save(); renderAll(); };
-    item.addEventListener('click', select);
-    item.addEventListener('keydown', function(event){
-      if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); select(); }
-    });
-    box.appendChild(item);
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'profile-tab';
+    b.setAttribute('role','tab');
+    b.setAttribute('aria-selected', p.id === state.activeId ? 'true' : 'false');
+    b.textContent = clean(p.label) || clean(p.name) || '프로필';
+    b.addEventListener('click', function(){ state.activeId = p.id; abbreviated = false; save(); renderAll(); });
+    box.appendChild(b);
   });
 }
 
@@ -573,6 +506,108 @@ function renderFields(){
   var p = active();
   document.querySelectorAll('[data-field]').forEach(function(input){
     input.value = p[input.dataset.field] || '';
+  });
+  var swatch = $('brandSwatch');
+  if(swatch) swatch.value = brandColorOf(p);
+}
+
+/* 명함 카드의 색 변수. 저장된 디자인 프리셋 값(design.js)이 있으면 그 값을 쓰고,
+   없으면 #16 정본(회사 CI = brandColor) 그대로다. */
+function bizcardStyleFor(p){
+  var vars = '--ci:' + brandColorOf(p);
+  var design = (typeof window !== 'undefined' && window.DualCardDesignStyles && window.DualCardDesignStyles.forProfile)
+    ? window.DualCardDesignStyles.forProfile(p) : null;
+  if(design){
+    vars = '--ci-paper:' + design.background + ';--ci-ink:' + design.ink + ';--ci-muted:' + design.muted +
+      ';--ci-line:' + design.line + ';--ci:' + design.accent +
+      ';font-family:' + design.fontCss + ';text-align:' + (design.align === 'center' ? 'center' : 'left');
+  }
+  return vars;
+}
+
+/* 명함 컬렉션. 앞면·뒷면을 같은 card.css 로 그린다. */
+function renderCollection(){
+  var box = $('cardCollection');
+  box.innerHTML = '';
+  $('collectionCount').textContent = state.profiles.length + '장 · 91×55mm';
+
+  if(!state.profiles.length){
+    var empty = document.createElement('p');
+    empty.className = 'collection__empty';
+    empty.textContent = '명함이 없습니다. 왼쪽 편집기에서 「+ 프로필 추가」를 누르세요.';
+    box.appendChild(empty);
+    return;
+  }
+
+  state.profiles.forEach(function(p){
+    var isActive = p.id === state.activeId;
+    var item = document.createElement('figure');
+    item.className = 'collection__item' + (isActive ? ' is-active' : '');
+    item.dataset.id = p.id;
+
+    var cardBtn = document.createElement('button');
+    cardBtn.type = 'button';
+    cardBtn.className = 'collection__card';
+    cardBtn.setAttribute('aria-label', (clean(p.name) || clean(p.label) || '명함') + ' 편집하기');
+    cardBtn.innerHTML =
+      '<div class="bizcard' + (flipped[p.id] ? ' is-flipped' : '') + '" data-bizcard="' + escapeHtml(p.id) + '" style="' + bizcardStyleFor(p) + '">' +
+        cardMarkup(p, 'card-' + p.id) +
+      '</div>';
+    cardBtn.addEventListener('click', function(){
+      state.activeId = p.id; abbreviated = false; save(); renderAll();
+    });
+
+    var meta = document.createElement('figcaption');
+    meta.className = 'collection__meta';
+
+    var nameBtn = document.createElement('button');
+    nameBtn.type = 'button';
+    nameBtn.className = 'collection__name';
+    nameBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    nameBtn.innerHTML =
+      '<span class="collection__label"><span class="ci-swatch" style="background:' + brandColorOf(p) + '"></span>' +
+      escapeHtml(clean(p.label) || clean(p.name) || '프로필') + '</span>' +
+      '<span class="collection__sub">' + escapeHtml([clean(p.name), clean(p.title)].filter(Boolean).join(' · ') || '이름 없음') + '</span>';
+    nameBtn.addEventListener('click', function(){
+      state.activeId = p.id; abbreviated = false; save(); renderAll();
+    });
+
+    var flipBtn = document.createElement('button');
+    flipBtn.type = 'button';
+    flipBtn.className = 'ghost';
+    flipBtn.setAttribute('aria-pressed', flipped[p.id] ? 'true' : 'false');
+    flipBtn.textContent = flipped[p.id] ? '앞면' : '뒷면 (QR)';
+    flipBtn.addEventListener('click', function(){
+      flipped[p.id] = !flipped[p.id];
+      flipBtn.setAttribute('aria-pressed', flipped[p.id] ? 'true' : 'false');
+      flipBtn.textContent = flipped[p.id] ? '앞면' : '뒷면 (QR)';
+      var card = item.querySelector('[data-bizcard]');
+      if(card) card.classList.toggle('is-flipped', !!flipped[p.id]);
+    });
+
+    meta.appendChild(nameBtn);
+    meta.appendChild(flipBtn);
+    item.appendChild(cardBtn);
+    item.appendChild(meta);
+    box.appendChild(item);
+  });
+
+  drawCardQrs();
+}
+
+/* 카드 뒷면 QR. 링크가 300바이트를 넘으면 축약 프로필로 그린다. */
+function drawCardQrs(){
+  if(typeof QRCode === 'undefined') return;
+  state.profiles.forEach(function(p){
+    var slot = document.querySelector('.qr-slot[data-qr="card-' + p.id + '"]');
+    if(!slot) return;
+    var url = webcardUrl(p, abbreviated || byteLength(webcardUrl(p, false)) > QR_BUDGET);
+    try{
+      slot.innerHTML = '';
+      new QRCode(slot, { text: url, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M });
+    }catch(e){
+      slot.innerHTML = '<span class="qr-fallback">QR을 만들 수 없습니다</span>';
+    }
   });
 }
 
@@ -585,70 +620,17 @@ function setMeter(bytesEl, barEl, statusEl, bytes, budget, okText, overText){
   return bytes <= budget;
 }
 
-/* 웹카드 링크. abbr 를 주면 그 값을, 안 주면 현재 화면 상태(축약)를 쓴다. */
-function webcardUrlFor(p, abbr){
-  var base = new URL('c.html', window.location.href);
-  base.hash = encodeProfile(p, abbr);
-  return base.toString();
-}
-function webcardUrl(p){ return webcardUrlFor(p, abbreviated); }
-
-/* ---------- 서명용 QR 이미지 (공개 고정 URL, data URI 금지) ---------- */
-var QR_IMAGE_ENDPOINT = 'https://api.qrserver.com/v1/create-qr-code/';
-var QR_SIGNATURE_PX = 112;
-
-/* 서명 속 QR은 300바이트 예산을 지킨다. 전체 링크가 넘으면 축약 프로필을 쓴다. */
-function signatureTarget(p){
-  var full = webcardUrlFor(p, false);
-  if(byteLength(full) <= QR_BUDGET) return { url: full, abbreviated: false };
-  return { url: webcardUrlFor(p, true), abbreviated: true };
-}
-
-/* 메일 클라이언트는 data URI 를 지운다. 공개 이미지 주소로 QR을 그린다. */
-function qrImageUrl(webcard){
-  return QR_IMAGE_ENDPOINT + '?size=' + (QR_SIGNATURE_PX * 2) + 'x' + (QR_SIGNATURE_PX * 2) +
-    '&ecc=M&qzone=1&data=' + encodeURIComponent(webcard);
-}
-
-/* QR 이미지는 공개 주소에서 불러온다. 막히면 서명에서 QR만 빼고 링크를 남긴다. */
-var qrState = { url: '', ok: true };
-
-function probeQrImage(webcard){
-  if(qrState.url === webcard) return;
-  qrState.url = webcard;
-  qrState.ok = true;
-  if(typeof Image === 'undefined') return;
-  var probe = new Image();
-  probe.onerror = function(){
-    if(!qrState.ok) return;
-    qrState.ok = false;
-    renderOutputs();
-  };
-  probe.src = qrImageUrl(webcard);
-}
-
-function qrStatusText(target){
-  if(!qrState.ok){
-    return 'QR 이미지를 불러오지 못했습니다(오프라인 또는 이미지 서비스 차단). 서명에는 명함 링크만 들어갑니다.';
-  }
-  return 'QR 이미지는 공개 주소(api.qrserver.com)에서 불러옵니다. 메일이 이미지를 막으면 QR 대신 「명함 열기」 링크를 눌러 주세요.' +
-    (target.abbreviated ? ' QR은 300바이트 예산에 맞춰 축약 프로필을 담습니다(소개·SNS·로고·웹사이트 제외).' : '');
-}
-
 function renderOutputs(){
   var p = active();
-  probeQrImage(signatureTarget(p).url);
-  var signature = buildSignature(p, { qr: qrState.ok });
+  var signature = buildSignature(p);
   $('signaturePreview').innerHTML = signature;
   $('signatureCode').value = signature;
-  $('qrSignatureStatus').textContent = qrStatusText(signatureTarget(p));
-  $('qrSignatureStatus').className = 'status ' + (qrState.ok ? 'ok' : 'warn');
   setMeter($('signatureBytes'), $('signatureBar'), $('signatureStatus'),
     byteLength(signature), SIGNATURE_BUDGET,
-    '예산 안입니다. 네이버 메일 서명 제한에도 걸리지 않는 크기예요.',
+    '예산 안입니다. QR은 웹 명함으로 연결되고, 네이버 메일 서명 제한에도 걸리지 않는 크기예요.',
     '⚠ 4,500바이트를 넘었습니다. 한 줄 소개를 줄이거나 로고·SNS를 빼보세요. 네이버 메일에서 잘릴 수 있습니다.');
 
-  var url = webcardUrl(p);
+  var url = webcardUrl(p, abbreviated);
   $('webcardLink').textContent = url;
   var qrOk = setMeter($('qrBytes'), $('qrBar'), $('qrStatus'),
     byteLength(url), QR_BUDGET,
@@ -669,17 +651,12 @@ function renderOutputs(){
   }
 }
 
-/* 고른 로고 미리보기. 값이 없으면 「로고 지우기」 단추도 감춘다. */
-function renderLogo(){
-  var p = active();
-  var src = p.logoImage || p.logoThumb || '';
-  var box = $('logoBox');
-  var img = $('logoImg');
-  if(src){ img.src = src; box.hidden = false; }
-  else { img.removeAttribute('src'); box.hidden = true; }
-}
+function renderAll(){ renderTabs(); renderFields(); renderCollection(); renderOutputs(); }
 
-function renderAll(){ renderTabs(); renderFields(); renderLogo(); renderOutputs(); }
+function scheduleCollection(){
+  if(collectionTimer) clearTimeout(collectionTimer);
+  collectionTimer = setTimeout(renderCollection, 220);
+}
 
 /* 명함 디자인 만들기(docs/design.js)가 쓰는 연결고리.
    디자인 값은 프로필 JSON에 designPreset·designAccent·designAccent2·designAlign 로 들어간다. */
@@ -692,9 +669,10 @@ window.DualCardBridge = {
     abbreviated = false;
     save();
     renderTabs();
+    renderCollection();
     renderOutputs();
   },
-  rerenderList: function(){ renderTabs(); }
+  rerenderList: function(){ renderCollection(); }
 };
 
 document.querySelectorAll('[data-field]').forEach(function(input){
@@ -702,12 +680,27 @@ document.querySelectorAll('[data-field]').forEach(function(input){
     active()[input.dataset.field] = input.value;
     abbreviated = false;
     save(); renderTabs(); renderOutputs();
+    if(input.dataset.field === 'brandColor'){
+      var p = active();
+      $('brandSwatch').value = brandColorOf(p);
+      renderCollection();
+    }else{
+      scheduleCollection();
+    }
   });
+});
+
+$('brandSwatch').addEventListener('input', function(){
+  var p = active();
+  p.brandColor = this.value;
+  $('f-brandColor').value = this.value;
+  abbreviated = false;
+  save(); renderCollection(); renderOutputs();
 });
 
 $('addProfile').addEventListener('click', function(){
   var id = 'p-' + Date.now().toString(36);
-  state.profiles.push({ id:id, label:'새 프로필', name:'', englishName:'', org:'', title:'', email:'', phone:'', website:'', intro:'', sns:'', logoUrl:'' });
+  state.profiles.push({ id:id, label:'새 명함', name:'', englishName:'', org:'', title:'', email:'', phone:'', website:'', intro:'', sns:'', logoUrl:'', brandColor:'' });
   state.activeId = id; abbreviated = false; save(); renderAll();
   $('f-label').focus(); $('f-label').select();
 });
@@ -715,8 +708,9 @@ $('addProfile').addEventListener('click', function(){
 $('deleteProfile').addEventListener('click', function(){
   if(state.profiles.length <= 1){ $('copyStatus').textContent = '프로필이 하나뿐이라 삭제할 수 없어요.'; return; }
   var p = active();
-  if(!window.confirm('「' + (clean(p.label) || clean(p.name) || '프로필') + '」 프로필을 삭제할까요?')) return;
+  if(!window.confirm('「' + (clean(p.label) || clean(p.name) || '프로필') + '」 명함을 삭제할까요?')) return;
   state.profiles = state.profiles.filter(function(x){ return x.id !== p.id; });
+  delete flipped[p.id];
   state.activeId = state.profiles[0].id; abbreviated = false; save(); renderAll();
 });
 
@@ -732,7 +726,7 @@ function fallbackCopy(text){
 
 $('copyRich').addEventListener('click', function(){
   var p = active();
-  var html = buildSignature(p, { qr: qrState.ok });
+  var html = buildSignature(p);
   var plain = buildPlainSignature(p);
   var done = function(msg){ $('copyStatus').textContent = msg; $('copyStatus').className = 'status ok'; };
   var fail = function(){
@@ -758,7 +752,7 @@ $('copyRich').addEventListener('click', function(){
 });
 
 $('copyHtml').addEventListener('click', function(){
-  var html = buildSignature(active(), { qr: qrState.ok });
+  var html = buildSignature(active());
   var done = function(){ $('copyStatus').textContent = '서명 HTML 코드를 복사했어요. 네이버 메일 HTML 편집 모드에 붙여넣으세요.'; $('copyStatus').className = 'status ok'; };
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(html).then(done, function(){ if(fallbackCopy(html)) done(); });
@@ -772,7 +766,7 @@ $('copyHtml').addEventListener('click', function(){
 });
 
 $('copyLink').addEventListener('click', function(){
-  var url = webcardUrl(active());
+  var url = webcardUrl(active(), abbreviated);
   var done = function(){ $('shareStatus').textContent = '웹카드 링크를 복사했어요.'; $('shareStatus').className = 'status ok'; };
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(url).then(done, function(){ if(fallbackCopy(url)) done(); });
@@ -783,7 +777,7 @@ $('copyLink').addEventListener('click', function(){
 
 $('shareLink').addEventListener('click', function(){
   var p = active();
-  var url = webcardUrl(p);
+  var url = webcardUrl(p, abbreviated);
   var firstLine = [clean(p.name), clean(p.org)].filter(Boolean).join(' · ');
   var text = firstLine + '\n' + url;
   if(navigator.share){
@@ -809,42 +803,10 @@ $('downloadVcard').addEventListener('click', function(){
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
 });
 
-$('f-logoFile').addEventListener('change', function(){
-  var input = this;
-  var file = input.files && input.files[0];
-  if(!file) return;
-  if(!/^image\/(jpeg|png)$/.test(file.type)){
-    $('logoStatus').textContent = 'JPEG 또는 PNG 파일만 넣을 수 있습니다.';
-    input.value = '';
-    return;
-  }
-  $('logoStatus').textContent = '로고를 줄이는 중…';
-  prepareLogoFile(file).then(function(prepared){
-    var p = active();
-    p.logoImage = prepared.imageUrl;
-    p.logoThumb = prepared.thumbUrl;
-    abbreviated = false;
-    save(); renderLogo(); renderOutputs();
-    $('logoStatus').textContent = prepared.thumbUrl
-      ? '로고를 넣었습니다. 공유 웹카드에는 작은 미리보기로, 이메일 서명에는 「로고 URL」을 넣을 때만 이미지가 보입니다.'
-      : '로고를 넣었습니다. 다만 이 이미지는 링크용 미리보기(700자)에 맞지 않아 공유 링크에는 로고가 빠집니다. 더 단순한 로고를 쓰면 링크에도 보입니다.';
-  }, function(error){
-    $('logoStatus').textContent = (error && error.message) || '로고를 넣지 못했습니다.';
-  }).then(function(){ input.value = ''; });
-});
-
-$('removeLogo').addEventListener('click', function(){
-  var p = active();
-  p.logoImage = '';
-  p.logoThumb = '';
-  abbreviated = false;
-  save(); renderLogo(); renderOutputs();
-  $('logoStatus').textContent = '로고를 지웠습니다. 로고 없이도 명함은 그대로 동작합니다.';
-});
-
 $('shortenProfile').addEventListener('click', function(){
   abbreviated = true;
   renderOutputs();
+  renderCollection();
   $('qrStatus').textContent = '축약 프로필로 바꿨어요. 소개·SNS·로고·영문이름·웹사이트는 빠지고, 이름·소속·직함·이메일·전화만 담깁니다.';
   $('qrStatus').className = 'status warn';
 });

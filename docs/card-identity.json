@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "note": "명함·서명 디자인 값의 정본. 웹(docs/card.css, docs/index.html, docs/c.html)과 앱(app/lib/core/card_identity.dart)이 같은 값을 쓴다. 값이 다르면 app/test/card_identity_test.dart 와 scripts/card-identity.mjs 가 실패한다.",
+  "card": {
+    "widthMm": 91,
+    "heightMm": 55,
+    "bleedMm": 3,
+    "safeMarginMm": 4,
+    "printDpi": 300,
+    "radiusPx": 2
+  },
+  "brand": {
+    "ink": "#101b2d",
+    "muted": "#5b6b7c",
+    "line": "#d9e1ea",
+    "paper": "#ffffff",
+    "surface": "#f4f6fa",
+    "accent": "#2f6bff",
+    "accentDark": "#1d4ed8",
+    "night": "#0b1730"
+  },
+  "signature": {
+    "budgetBytes": 4500,
+    "accentBarPx": 3,
+    "fontFamily": "Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif",
+    "qrImagePx": 224,
+    "qrDisplayPx": 112,
+    "qrErrorCorrection": "M",
+    "qrQuietZone": 1,
+    "qrEndpoint": "https://api.qrserver.com/v1/create-qr-code/"
+  },
+  "webcard": {
+    "baseUrl": "https://jjoljjol.github.io/dualcard/c.html",
+    "qrBudgetBytes": 300
+  }
+}

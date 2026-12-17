@@ -94,6 +94,14 @@ const List<_FieldSpec> _fields = <_FieldSpec>[
         '이메일 서명에 넣을 로고입니다. 누구나 열 수 있는 공개 이미지 주소만 쓰세요. '
         '권장 120×40px. 이미지가 막혀도 이름·연락처는 텍스트로 남습니다.',
   ),
+  _FieldSpec(
+    'brandColor',
+    '회사 대표색 (CI) (선택)',
+    hint: '#2f6bff',
+    helper:
+        '6자리 16진수로 씁니다. 명함 앞면 띠와 서명 강조선 색입니다. '
+        '비우면 기본 파랑(#2f6bff)입니다.',
+  ),
 ];
 
 class _EditPageState extends State<EditPage> {
@@ -103,9 +111,8 @@ class _EditPageState extends State<EditPage> {
           spec.key: TextEditingController(text: widget.profile.value(spec.key)),
       };
 
-  /// 고른 로고 이미지(기기 보관용)와 공유 링크용 작은 미리보기.
+  /// 고른 로고 이미지. 기기에만 보관하고 링크에는 넣지 않는다.
   late String _logoImage = widget.profile.logoImage;
-  late String _logoThumb = widget.profile.logoThumb;
   bool _logoBusy = false;
 
   @override
@@ -130,7 +137,6 @@ class _EditPageState extends State<EditPage> {
         if (_controllers[spec.key]!.text.trim().isNotEmpty)
           spec.key: _controllers[spec.key]!.text.trim(),
       if (_logoImage.isNotEmpty) 'logoImage': _logoImage,
-      if (_logoThumb.isNotEmpty) 'logoThumb': _logoThumb,
     };
     return CardProfile(id: widget.profile.id, fields: fields);
   }
@@ -182,7 +188,6 @@ class _EditPageState extends State<EditPage> {
       if (!mounted) return;
       setState(() {
         _logoImage = prepared.imageDataUrl;
-        _logoThumb = prepared.thumbDataUrl;
         _logoBusy = false;
       });
       messenger.showSnackBar(
@@ -207,10 +212,7 @@ class _EditPageState extends State<EditPage> {
   }
 
   void _clearLogo() {
-    setState(() {
-      _logoImage = '';
-      _logoThumb = '';
-    });
+    setState(() => _logoImage = '');
   }
 
   @override
@@ -290,7 +292,7 @@ class _EditPageState extends State<EditPage> {
                       icon: const Icon(Icons.image_outlined),
                       label: const Text('이미지 선택'),
                     ),
-                    if (_logoImage.isNotEmpty || _logoThumb.isNotEmpty)
+                    if (_logoImage.isNotEmpty)
                       TextButton.icon(
                         onPressed: _logoBusy ? null : _clearLogo,
                         icon: const Icon(Icons.delete_outline),
@@ -306,8 +308,8 @@ class _EditPageState extends State<EditPage> {
                 Text(
                   'JPEG·PNG를 고르면 긴 변 512px·200KB 이하로 자동으로 줄여 저장합니다. '
                   '투명 배경은 흰색으로 채워집니다.\n'
-                  '로고 이미지는 이 기기에만 보관되고, 공유 링크에는 작은 미리보기만 실립니다(QR 예산 보호). '
-                  '이메일 서명에는 위의 「로고 URL」 주소만 들어갑니다.',
+                  '로고 이미지는 이 기기에만 보관되고 공유 웹카드 링크에는 넣지 않습니다(QR 예산). '
+                  '이메일 서명에는 위의 「로고 URL」 공개 주소만 들어갑니다.',
                   style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
                 ),
               ],
