@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "card": { "widthMm": 91, "heightMm": 55, "bleedMm": 3, "safeMm": 4, "dpi": 300 },
+  "presets": [
+    {
+      "id": "minimal",
+      "name": "미니멀",
+      "background": "#FFFFFF",
+      "ink": "#17202B",
+      "muted": "#5B6B7C",
+      "accent": "#2563EB",
+      "accent2": "#E8EEF7",
+      "font": "sans",
+      "align": "left",
+      "paddingMm": 9,
+      "motif": "rule"
+    },
+    {
+      "id": "modern",
+      "name": "모던",
+      "background": "#F7F9FC",
+      "ink": "#111827",
+      "muted": "#4B5563",
+      "accent": "#0369A1",
+      "accent2": "#0F172A",
+      "font": "sans",
+      "align": "left",
+      "paddingMm": 8,
+      "motif": "band"
+    },
+    {
+      "id": "classic",
+      "name": "클래식",
+      "background": "#FBF7EF",
+      "ink": "#2B2118",
+      "muted": "#6B5B4B",
+      "accent": "#8A6A3B",
+      "accent2": "#EFE3CC",
+      "font": "serif",
+      "align": "center",
+      "paddingMm": 10,
+      "motif": "frame"
+    },
+    {
+      "id": "mono",
+      "name": "모노크롬",
+      "background": "#F2F2F0",
+      "ink": "#1A1A1A",
+      "muted": "#5C5C5C",
+      "accent": "#1A1A1A",
+      "accent2": "#D9D9D6",
+      "font": "sans",
+      "align": "left",
+      "paddingMm": 9,
+      "motif": "edge"
+    },
+    {
+      "id": "colorblock",
+      "name": "컬러 블록",
+      "background": "#FFFFFF",
+      "ink": "#0F172A",
+      "muted": "#475569",
+      "accent": "#C2410C",
+      "accent2": "#1E293B",
+      "font": "sans",
+      "align": "left",
+      "paddingMm": 8,
+      "motif": "block"
+    },
+    {
+      "id": "lineframe",
+      "name": "라인 프레임",
+      "background": "#FFFFFF",
+      "ink": "#1E2A38",
+      "muted": "#5B6B7C",
+      "accent": "#0F766E",
+      "accent2": "#CCFBF1",
+      "font": "sans",
+      "align": "center",
+      "paddingMm": 9,
+      "motif": "line"
+    },
+    {
+      "id": "photo",
+      "name": "사진형",
+      "background": "#0B1220",
+      "ink": "#F8FAFC",
+      "muted": "#94A3B8",
+      "accent": "#38BDF8",
+      "accent2": "#1E293B",
+      "font": "sans",
+      "align": "left",
+      "paddingMm": 8,
+      "motif": "photo"
+    },
+    {
+      "id": "texture",
+      "name": "텍스처",
+      "background": "#F5F1E8",
+      "ink": "#1F2933",
+      "muted": "#52606D",
+      "accent": "#B45309",
+      "accent2": "#E2D7C5",
+      "font": "serif",
+      "align": "left",
+      "paddingMm": 9,
+      "motif": "dots"
+    }
+  ]
+}

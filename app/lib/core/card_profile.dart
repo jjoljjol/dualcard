@@ -29,6 +29,15 @@ class CardProfile {
     'brandColor',
   ];
 
+  /// 디자인 값. 목록 카드 미리보기가 읽는다. 편집 폼에는 넣지 않는다.
+  /// 웹(`docs/index.html`)도 같은 필드 이름을 쓴다.
+  static const List<String> designFieldNames = <String>[
+    'designPreset',
+    'designAccent',
+    'designAccent2',
+    'designAlign',
+  ];
+
   final String id;
   final Map<String, String> _fields;
 
@@ -88,7 +97,7 @@ class CardProfile {
 
   factory CardProfile.fromJson(Map<String, dynamic> json) {
     final fields = <String, String>{};
-    for (final String key in fieldNames) {
+    for (final String key in <String>[...fieldNames, ...designFieldNames]) {
       final Object? raw = json[key];
       if (raw is String && raw.trim().isNotEmpty) fields[key] = raw.trim();
     }

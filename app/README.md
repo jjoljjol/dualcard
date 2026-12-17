@@ -7,7 +7,7 @@
 Flutter 안드로이드 앱. 본캐·부캐 명함을 나눠 관리하고, **앱을 설치하지 않은 상대**에게
 QR 링크와 이메일 서명 HTML로 명함을 전달한다.
 
-- 스펙(정본): [`../spec/webcard-spec.md`](../spec/webcard-spec.md), [`../spec/signature-spec.md`](../spec/signature-spec.md)
+- 스펙(정본): [`../spec/webcard-spec.md`](../spec/webcard-spec.md), [`../spec/signature-spec.md`](../spec/signature-spec.md), [`../spec/design-spec.md`](../spec/design-spec.md)
 - 웹카드 페이지: `https://jjoljjol.github.io/dualcard/c.html#<압축 프로필>`
 - 생성 명령: `flutter create --org app.dualcard --project-name dualcard --platforms android .`
   (생성 결과는 `app.dualcard.dualcard` 이고, applicationId·namespace를 `app.dualcard` 로 정리했다.)
@@ -18,6 +18,7 @@ QR 링크와 이메일 서명 HTML로 명함을 전달한다.
 |---|---|
 | 명함 여러 장 CRUD (이름·소속·직함·전화·이메일·링크·한 줄 소개) | `lib/ui/library_page.dart`, `lib/ui/edit_page.dart` |
 | 목록 카드 미리보기 (91:55, 명함 모습 그대로, 로고 캐시) | `lib/ui/card_preview.dart`, `lib/ui/card_style.dart` |
+| 디자인 프리셋 값 읽어 카드에 반영 (편집 UI는 다음 PR) | `lib/core/design_preset.dart`, `assets/design_presets.json` |
 | QR 링크 (`c.html#<압축 프로필>`, 300바이트 예산, 오류정정 M) | `lib/ui/share_page.dart`, `lib/core/profile_codec.dart` |
 | 이메일 서명 HTML 복사 (4,500바이트 예산) + 텍스트 서명 | `lib/ui/share_page.dart`, `lib/core/signature_builder.dart` |
 | 저장하고 한 번에 QR 포함 서명 복사 (서식 클립보드) | `lib/ui/edit_page.dart`, `lib/ui/library_page.dart`, `lib/core/clipboard_signature.dart` |
@@ -45,6 +46,11 @@ QR 링크와 이메일 서명 HTML로 명함을 전달한다.
   화면 폭에 맞춰 비례해 줄인다(`CardPreview` + `aspectRatio`).
 - 디자인 값(색·글자 크기·로고 크기)은 `lib/ui/card_style.dart` 한 곳에 모았다. 공개 웹카드
   (`docs/c.html`)의 값을 그대로 옮겼으므로 새 디자인 체계가 아니다. 웹 목록도 같은 값을 쓴다.
+- 저장된 명함에 **디자인 프리셋 값이 있으면** 그 배경·글자색·연락처 색·정렬·글꼴을 쓰고,
+  없으면 `card_style.dart` 기본값을 쓴다(`DesignPresets.forProfile`). 프리셋 값은 웹과 같은
+  파일(`assets/design_presets.json`, 정본 `docs/design-presets.json`)에서 읽는다.
+- 앱에서 디자인을 **고르거나 색을 바꾸는 화면은 아직 없다**(다음 PR). 이번에는 웹에서 만든
+  디자인 값을 읽어 카드에 반영하는 것까지만 한다.
 - 로고는 기기 보관본(`logoImage`)을 쓰고(사진 로고는 링크에 넣지 않는다), 바이트를 `LogoBytesCache`(최대 32개)에 캐시한다.
   같은 바이트를 돌려주므로 Flutter 이미지 캐시가 다시 쓰이고, `cacheWidth` 로 디코딩 크기를 제한한다.
 - 글이 넘치면 말줄임으로 자르되 이름은 항상 보인다. 카드 아래에는 이름·역할만 붙이고,
@@ -64,7 +70,7 @@ QR 링크와 이메일 서명 HTML로 명함을 전달한다.
   그것도 안 되면 "클립보드에 넣지 못했습니다"와 확인할 곳을 알린다. 조용히 실패하지 않는다.
 - QR 이미지 주소를 만들면 웹카드 URL(프로필 포함)이 api.qrserver.com 으로 전송된다. 화면 안내에 적는다.
 
-웹카드 프래그먼트의 짧은 키(`n`·`e`·`o`·`t`·`m`·`p`·`w`·`d`·`s`·`l`·`c`)와
+웹카드 프래그먼트의 짧은 키(`n`·`e`·`o`·`t`·`m`·`p`·`w`·`d`·`s`·`l`·`c`·`x`·`y`·`z`·`k`)와
 서명 HTML은 `docs/index.html`의 생성기와 같은 규칙을 쓴다. 그래야 앱에서 만든 링크를
 웹 명함이, 웹에서 만든 링크를 앱이 서로 읽는다.
 
@@ -89,6 +95,7 @@ CI(`.github/workflows/flutter-ci.yml`)는 이 폴더를 `WORKING_DIR`로 잡고
 
 ## 미결·미검증
 
+- 앱의 디자인 편집 UI(프리셋 고르기·색 바꾸기·PNG/PDF 내보내기)는 다음 PR이다. 이번에는 프리셋 값을 읽어 카드 미리보기에만 쓴다.
 - 서식 복사는 `ClipData.newHtmlText` 네이티브 채널로 넣는다. 실기기 Gmail·네이버·Outlook 붙여넣기 결과는 아직 확인하지 않았다(테스트는 채널 호출·폴백 경로만 덮는다).
 - 실기기 공유 시트(카카오톡·주소록·메일 앱으로 `.vcf` 전달)는 아직 확인하지 않았다. 받는 앱이 없거나 공유가 실패하면 연락처 내용 + 웹카드 링크를 복사하는 폴백을 탄다.
 - `share_plus` 는 11.x 로 고정한다. 12.x 이상은 Android Gradle Plugin 8.12.1 이상을 요구하는데 이 프로젝트는 8.11.1 이다(Gradle/AGP 올리기는 별도 작업).

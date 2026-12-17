@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../core/card_profile.dart';
+import '../core/design_preset.dart';
 import '../core/logo_image.dart';
 import 'card_style.dart';
 
@@ -49,6 +50,8 @@ class LogoBytesCache {
 /// 명함 한 장의 축소판. 실제 명함 비율(91 × 55mm)을 지킨다.
 ///
 /// 목록 카드와 미리보기가 같은 위젯을 쓴다. 그래서 화면마다 카드 모양이 달라지지 않는다.
+/// 저장된 디자인(`designPreset`·`designAccent`·`designAccent2`·`designAlign`)이 있으면
+/// 그 배경·글자색·정렬을 그대로 쓰고, 없으면 지금까지의 기본 카드 값을 쓴다.
 /// 글자가 넘치면 말줄임으로 자르되 이름은 항상 맨 위에 남긴다.
 class CardPreview extends StatelessWidget {
   const CardPreview({super.key, required this.profile, required this.width});
@@ -61,9 +64,13 @@ class CardPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = CardStyle.scaleFor(width == 0 ? CardStyle.referenceWidth : width);
+    final design = DesignPresets.forProfile(profile);
+    final lineColor = Color.lerp(design.inkColor, Colors.white, 0.86)!;
+    final cross =
+        design.isCentered ? CrossAxisAlignment.center : CrossAxisAlignment.start;
+    final textAlign = design.isCentered ? TextAlign.center : TextAlign.left;
+    final fontFamily = design.font == 'serif' ? 'serif' : null;
     final logo = LogoBytesCache.bytesFor(profile);
-    // 명함마다 고른 회사 대표색을 쓴다. 값이 없으면 기본 CI 색(#2f6bff).
-    final accent = CardStyle.colorOf(profile.brandColor);
     final contacts = <String>[
       profile.phone,
       profile.email,
@@ -76,18 +83,18 @@ class CardPreview extends StatelessWidget {
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: CardStyle.surface,
-            border: Border.all(color: CardStyle.line),
+            color: design.backgroundColor,
+            border: Border.all(color: lineColor),
             borderRadius: BorderRadius.circular(CardStyle.radius * scale),
           ),
           padding: EdgeInsets.all(CardStyle.padding * scale),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: cross,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
               Flexible(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: cross,
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     if (logo != null)
@@ -97,7 +104,9 @@ class CardPreview extends StatelessWidget {
                           logo,
                           height: CardStyle.logoMaxHeight * scale,
                           fit: BoxFit.contain,
-                          alignment: Alignment.centerLeft,
+                          alignment: design.isCentered
+                              ? Alignment.center
+                              : Alignment.centerLeft,
                           // 디코딩 크기를 제한해 목록 스크롤에서 메모리를 아낀다.
                           cacheWidth: (CardStyle.logoMaxHeight * scale * 3)
                               .round()
@@ -111,11 +120,13 @@ class CardPreview extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       softWrap: false,
+                      textAlign: textAlign,
                       style: TextStyle(
                         fontSize: CardStyle.nameSize * scale,
                         height: 1.15,
                         fontWeight: FontWeight.w800,
-                        color: CardStyle.ink,
+                        fontFamily: fontFamily,
+                        color: design.inkColor,
                       ),
                     ),
                     if (profile.englishName.isNotEmpty)
@@ -124,10 +135,12 @@ class CardPreview extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         softWrap: false,
+                        textAlign: textAlign,
                         style: TextStyle(
                           fontSize: CardStyle.englishSize * scale,
                           height: 1.2,
-                          color: CardStyle.muted,
+                          fontFamily: fontFamily,
+                          color: design.mutedColor,
                         ),
                       ),
                     if (profile.roleLine.isNotEmpty)
@@ -138,10 +151,12 @@ class CardPreview extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           softWrap: false,
+                          textAlign: textAlign,
                           style: TextStyle(
                             fontSize: CardStyle.roleSize * scale,
                             height: 1.3,
-                            color: CardStyle.role,
+                            fontFamily: fontFamily,
+                            color: design.inkColor,
                           ),
                         ),
                       ),
@@ -153,10 +168,12 @@ class CardPreview extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           softWrap: false,
+                          textAlign: textAlign,
                           style: TextStyle(
                             fontSize: CardStyle.introSize * scale,
                             height: 1.3,
-                            color: CardStyle.muted,
+                            fontFamily: fontFamily,
+                            color: design.mutedColor,
                           ),
                         ),
                       ),
@@ -169,7 +186,7 @@ class CardPreview extends StatelessWidget {
                   padding: EdgeInsets.only(top: 3 * scale),
                   decoration: BoxDecoration(
                     border: Border(
-                      top: BorderSide(color: CardStyle.line, width: 1),
+                      top: BorderSide(color: lineColor, width: 1),
                     ),
                   ),
                   child: Text(
@@ -177,10 +194,12 @@ class CardPreview extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     softWrap: false,
+                    textAlign: textAlign,
                     style: TextStyle(
                       fontSize: CardStyle.contactSize * scale,
                       height: 1.3,
-                      color: accent,
+                      fontFamily: fontFamily,
+                      color: design.accentColor,
                     ),
                   ),
                 ),
