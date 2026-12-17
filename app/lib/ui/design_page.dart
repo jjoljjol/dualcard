@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../core/card_export.dart';
+import '../core/card_files.dart';
 import '../core/card_profile.dart';
 import '../core/design_preset.dart';
 import 'card_preview.dart';
@@ -11,11 +14,15 @@ import 'notice.dart';
 /// 저장하면 프로필 JSON에 `designPreset`·`designAccent`·`designAccent2`·`designAlign` 이 들어간다.
 /// 키와 값은 웹(`docs/index.html`, `docs/design.js`)과 같다. 프리셋 정본은 `docs/design-presets.json`.
 ///
-/// 이 화면은 미리보기·저장까지다. PNG·PDF 인쇄 파일은 웹에서 저장한다(다음 단계에서 앱으로 옮긴다).
+/// 내보내기는 화면에 보이는 카드를 그대로 PNG(1075×650)로 뜨고, 재단 여백 3mm를 더한
+/// 97×61mm 두 페이지 PDF(앞·뒤)를 만든다. 안내선은 화면에만 있고 파일에는 들어가지 않는다.
 class DesignPage extends StatefulWidget {
-  const DesignPage({super.key, required this.profile});
+  const DesignPage({super.key, required this.profile, this.sink});
 
   final CardProfile profile;
+
+  /// 테스트에서 가짜 저장·공유 통로를 넣을 때 쓴다. 기본은 안드로이드 네이티브.
+  final CardFileSink? sink;
 
   @override
   State<DesignPage> createState() => _DesignPageState();
@@ -47,20 +54,25 @@ class _DesignPageState extends State<DesignPage> {
   late String _accent2 = widget.profile.value('designAccent2');
   late String _align = widget.profile.value('designAlign');
   String _side = 'front';
+  bool _busy = false;
+  bool _showGuides = true;
+
+  /// 화면 미리보기 경계. 이 경계를 PNG로 뜨면 저장 파일이 미리보기와 같아진다.
+  /// 앞·뒤 두 경계를 함께 그린다. 한 장은 다른 장 아래에 깔려서 보이지 않는다.
+  final GlobalKey _frontKey = GlobalKey(debugLabel: 'designFrontBoundary');
+  final GlobalKey _backKey = GlobalKey(debugLabel: 'designBackBoundary');
 
   DesignPreset get _base =>
       DesignPresets.byId(_preset) ??
       DesignPresets.byId('minimal') ??
       DesignPresets.fallback;
 
-  /// 지금 화면의 디자인 값(프리셋 + 바꾼 색·정렬).
   DesignPreset get _design => _base.copyWith(
     accent: _accent.isEmpty ? null : _accent,
     accent2: _accent2.isEmpty ? null : _accent2,
     align: _align.isEmpty ? null : _align,
   );
 
-  /// 미리보기에 쓸 임시 명함. 원본 명함은 저장 전까지 바꾸지 않는다.
   CardProfile get _previewProfile => DesignPresets.withDesign(
     widget.profile,
     presetId: _preset,
@@ -68,6 +80,8 @@ class _DesignPageState extends State<DesignPage> {
     accent2: _accent2,
     align: _align,
   );
+
+  CardFileSink get _sink => widget.sink ?? const PlatformCardFileSink();
 
   void _save() {
     Navigator.of(context).pop(
@@ -85,7 +99,6 @@ class _DesignPageState extends State<DesignPage> {
 
   void _choosePreset(String id) {
     setState(() {
-      // 프리셋을 바꾸면 그 프리셋의 색·정렬을 쓴다. 따로 바꾼 색은 지운다.
       _preset = id;
       _accent = '';
       _accent2 = '';
@@ -93,10 +106,144 @@ class _DesignPageState extends State<DesignPage> {
     });
   }
 
+  /// 한 번에 하나만 내보낸다. 버튼을 두 번 눌러도 파일이 겹치지 않는다.
+  Future<void> _run(Future<void> Function() work) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await work();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// 실패 문구. 네이티브 오류는 사람이 읽을 수 있는 문장으로 바꾼다.
+  String _errorText(Object error) {
+    if (error is PlatformException) {
+      final String? message = error.message;
+      if (message != null && message.trim().isNotEmpty) return message.trim();
+      return '기기에서 파일을 다루지 못했습니다.';
+    }
+    if (error is MissingPluginException) {
+      return '이 기기에서 파일 저장을 지원하지 않습니다.';
+    }
+    final String text = error.toString().replaceFirst('Exception: ', '');
+    return text.trim().isEmpty ? '알 수 없는 이유로 실패했습니다.' : text;
+  }
+
+  /// 찍을 면의 미리보기를 PNG로 뜨다. 화면 전환을 기다리지 않는다.
+  Future<Uint8List> _capture(bool back) =>
+      captureCardPng(back ? _backKey : _frontKey);
+
+  Future<Uint8List> _printSheet(Uint8List cardPng) {
+    return composePrintSheetPng(
+      cardPng,
+      background: _design.backgroundColor,
+      markColor: _design.inkColor,
+    );
+  }
+
+  /// 지금 보이는 면을 PNG로 저장한다.
+  Future<void> _exportPng() => _run(() async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final bool back = _side == 'back';
+    try {
+      final Uint8List png = await _capture(back);
+      final String name = exportFileName(
+        widget.profile.displayName,
+        side: back ? '뒷면' : '앞면',
+        extension: 'png',
+      );
+      await _sink.save(name: name, bytes: png, mimeType: 'image/png');
+      messenger.showSnackBar(
+        SnackBar(content: Text('저장했습니다. $name · ${formatBytes(png.length)}')),
+      );
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('PNG를 저장하지 못했습니다. ${_errorText(error)}')),
+      );
+    }
+  });
+
+  /// 앞·뒤 2페이지 PDF를 저장한다.
+  Future<void> _exportPdf() => _run(() async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      final Uint8List front = await _printSheet(await _capture(false));
+      final Uint8List back = await _printSheet(await _capture(true));
+      final Uint8List pdf = buildPrintPdf(front, back);
+      final String name = exportFileName(
+        widget.profile.displayName,
+        extension: 'pdf',
+      );
+      await _sink.save(name: name, bytes: pdf, mimeType: 'application/pdf');
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            '저장했습니다. $name · 앞·뒤 2페이지 · ${formatBytes(pdf.length)}',
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('PDF를 저장하지 못했습니다. ${_errorText(error)}')),
+      );
+    }
+  });
+
+  /// PNG 2장과 PDF를 저장한 뒤 공유 시트로 넘긴다.
+  Future<void> _shareFiles() => _run(() async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      final Uint8List frontPng = await _capture(false);
+      final Uint8List frontSheet = await _printSheet(frontPng);
+      final Uint8List backPng = await _capture(true);
+      final Uint8List backSheet = await _printSheet(backPng);
+      final Uint8List pdf = buildPrintPdf(frontSheet, backSheet);
+      final String base = safeCardFileName(widget.profile.displayName);
+      final List<SavedCardFile> files = <SavedCardFile>[
+        await _sink.save(
+          name: '$base-앞면.png',
+          bytes: frontPng,
+          mimeType: 'image/png',
+        ),
+        await _sink.save(
+          name: '$base-뒷면.png',
+          bytes: backPng,
+          mimeType: 'image/png',
+        ),
+        await _sink.save(
+          name: '$base.pdf',
+          bytes: pdf,
+          mimeType: 'application/pdf',
+        ),
+      ];
+      final bool opened = await _sink.share(
+        uris: files.map((SavedCardFile f) => f.uri).toList(),
+        mimeType: '*/*',
+        subject: widget.profile.displayName,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            opened
+                ? '공유할 앱을 고르세요. PNG 2장과 PDF 1장을 보냅니다.'
+                : '공유할 앱을 찾지 못했습니다. 파일은 저장했으니 다운로드 폴더에서 보내세요.',
+          ),
+        ),
+      );
+    } on Object catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('공유하지 못했습니다. ${_errorText(error)}')),
+      );
+    }
+  });
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final design = _design;
+    final bool back = _side == 'back';
 
     return Scaffold(
       appBar: AppBar(
@@ -136,23 +283,75 @@ class _DesignPageState extends State<DesignPage> {
             ],
           ),
           const SizedBox(height: 20),
-          Text(_side == 'back' ? '뒷면 시안' : '앞면 시안', style: theme.textTheme.titleSmall),
+          Text(back ? '뒷면 시안' : '앞면 시안', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
           Center(
-            child: _side == 'back'
-                ? _BackPreview(
-                    key: const ValueKey<String>('designBack'),
-                    profile: _previewProfile,
-                    design: design,
-                    width: 340,
-                  )
-                : CardPreview(
-                    key: const ValueKey<String>('designFront'),
-                    profile: _previewProfile,
-                    width: 340,
-                  ),
+            child: SizedBox(
+              width: ExportSpec.previewWidth,
+              child: Stack(
+                children: <Widget>[
+                  // 앞·뒤 모두 그린다. 아래에 깔린 한 장은 보이지 않지만 PNG로 뜨을 수 있다.
+                  // 안내선은 경계 밖에 그리므로 저장 파일에는 들어가지 않는다.
+                  if (back) ...<Widget>[
+                    RepaintBoundary(
+                      key: _backKey,
+                      child: _BackPreview(
+                        key: const ValueKey<String>('designBack'),
+                        profile: _previewProfile,
+                        design: design,
+                        width: ExportSpec.previewWidth,
+                      ),
+                    ),
+                    RepaintBoundary(
+                      key: _frontKey,
+                      child: CardPreview(
+                        key: const ValueKey<String>('designFront'),
+                        profile: _previewProfile,
+                        width: ExportSpec.previewWidth,
+                      ),
+                    ),
+                  ] else ...<Widget>[
+                    RepaintBoundary(
+                      key: _frontKey,
+                      child: CardPreview(
+                        key: const ValueKey<String>('designFront'),
+                        profile: _previewProfile,
+                        width: ExportSpec.previewWidth,
+                      ),
+                    ),
+                    RepaintBoundary(
+                      key: _backKey,
+                      child: _BackPreview(
+                        key: const ValueKey<String>('designBack'),
+                        profile: _previewProfile,
+                        design: design,
+                        width: ExportSpec.previewWidth,
+                      ),
+                    ),
+                  ],
+                  if (_showGuides)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: _CardGuidePainter(design: design),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 12),
+          CheckboxListTile(
+            key: const ValueKey<String>('designGuides'),
+            value: _showGuides,
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            onChanged: (bool? value) =>
+                setState(() => _showGuides = value ?? false),
+            title: const Text('재단·안전 여백 보기'),
+            subtitle: const Text('안내선은 화면에만 보이고 저장 파일에는 들어가지 않습니다.'),
+          ),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -160,9 +359,9 @@ class _DesignPageState extends State<DesignPage> {
               OutlinedButton.icon(
                 key: const ValueKey<String>('designSide'),
                 onPressed: () =>
-                    setState(() => _side = _side == 'back' ? 'front' : 'back'),
+                    setState(() => _side = back ? 'front' : 'back'),
                 icon: const Icon(Icons.flip_to_back_outlined),
-                label: Text(_side == 'back' ? '앞면 보기' : '뒷면 보기'),
+                label: Text(back ? '앞면 보기' : '뒷면 보기'),
               ),
               OutlinedButton.icon(
                 key: const ValueKey<String>('designAlign'),
@@ -191,15 +390,106 @@ class _DesignPageState extends State<DesignPage> {
             onPick: (String value) => setState(() => _accent2 = value),
           ),
           const SizedBox(height: 20),
+          Text('파일로 내보내기', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              FilledButton.icon(
+                key: const ValueKey<String>('designPng'),
+                onPressed: _busy ? null : _exportPng,
+                icon: const Icon(Icons.image_outlined),
+                label: Text('PNG 저장 (${back ? '뒷면' : '앞면'})'),
+              ),
+              OutlinedButton.icon(
+                key: const ValueKey<String>('designPdf'),
+                onPressed: _busy ? null : _exportPdf,
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text('PDF 저장 (앞·뒤)'),
+              ),
+              OutlinedButton.icon(
+                key: const ValueKey<String>('designShare'),
+                onPressed: _busy ? null : _shareFiles,
+                icon: const Icon(Icons.share_outlined),
+                label: const Text('공유'),
+              ),
+            ],
+          ),
+          if (_busy) ...<Widget>[
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(),
+          ],
+          const SizedBox(height: 10),
           Text(
-            'PNG(1075×650)·PDF 인쇄 파일은 웹 「내명함만들기」의 디자인 화면에서 저장합니다. '
-            '이 앱은 디자인을 고르고 저장하는 데까지입니다.',
+            '인쇄할 때는 이 파일을 인쇄소에 주세요. 실제 색·재단 결과는 인쇄소에 확인하세요.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              height: 1.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'PNG는 91×55mm(300dpi 근사, 1075×650px) 한 면이고, PDF는 재단 여백 3mm를 더한 '
+            '97×61mm 두 페이지(앞·뒤)입니다. 파일은 다운로드 폴더에 저장되고, 공유로 메일·메시지에 보낼 수 있습니다.',
             style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
           ),
         ],
       ),
     );
   }
+}
+
+/// 화면에서만 보는 재단·안전 여백 안내선.
+///
+/// 저장 경계(RepaintBoundary) 바깥에 그리므로 PNG·PDF에는 들어가지 않는다.
+class _CardGuidePainter extends CustomPainter {
+  const _CardGuidePainter({required this.design});
+
+  final DesignPreset design;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint cut = Paint()
+      ..color = const Color(0xFF2563EB)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final Paint safe = Paint()
+      ..color = const Color(0xFFDC2626)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    _dashedRect(canvas, Offset.zero & size, cut);
+    final double inset = size.width * 4 / 91;
+    _dashedRect(
+      canvas,
+      Rect.fromLTWH(inset, inset, size.width - inset * 2, size.height - inset * 2),
+      safe,
+    );
+  }
+
+  void _dashedRect(Canvas canvas, Rect rect, Paint paint) {
+    const double dash = 5;
+    const double gap = 4;
+    void line(Offset from, Offset to) {
+      final double length = (to - from).distance;
+      final Offset step = (to - from) / length;
+      double travelled = 0;
+      while (travelled < length) {
+        final double end = (travelled + dash) < length ? travelled + dash : length;
+        canvas.drawLine(from + step * travelled, from + step * end, paint);
+        travelled = end + gap;
+      }
+    }
+
+    line(rect.topLeft, rect.topRight);
+    line(rect.topRight, rect.bottomRight);
+    line(rect.bottomRight, rect.bottomLeft);
+    line(rect.bottomLeft, rect.topLeft);
+  }
+
+  @override
+  bool shouldRepaint(_CardGuidePainter oldDelegate) =>
+      oldDelegate.design.background != design.background;
 }
 
 /// 프리셋 하나를 작은 카드로 보여준다. 배경·강조색·정렬이 그대로 보인다.
