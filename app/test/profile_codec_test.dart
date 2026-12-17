@@ -85,33 +85,31 @@ void main() {
     );
   });
 
-  test('로고는 링크에 작은 미리보기만 싣고 원본 이미지는 싣지 않는다', () {
+  test('사진 로고는 링크에 싣지 않는다 (원본도 미리보기도)', () {
     final withLogo = CardProfile(
       id: 'p3',
       fields: const <String, String>{
         'name': '홍길동',
         'org': '(주)예시테크',
         'logoImage': 'data:image/jpeg;base64,AAAA',
-        'logoThumb': 'data:image/jpeg;base64,BBBB',
       },
     );
     final full = decodeProfileFragment(encodeProfileFragment(withLogo));
-    expect(full['logoThumb'], 'data:image/jpeg;base64,BBBB');
     expect(full.containsKey('logoImage'), isFalse);
+    expect(full['name'], '홍길동');
 
-    final shortened = decodeProfileFragment(
-      encodeProfileFragment(withLogo, abbreviated: true),
-    );
-    expect(shortened.containsKey('logoThumb'), isFalse);
-
-    // 원본 이미지가 링크 길이에 더해지지 않는다.
+    // 사진 로고가 있어도 링크 길이는 로고 없는 명함과 같다.
     final withoutLogo = CardProfile(
       id: 'p4',
       fields: const <String, String>{'name': '홍길동', 'org': '(주)예시테크'},
     );
     expect(
-      utf8Length(webcardUrlFor(withLogo, abbreviated: true)),
-      utf8Length(webcardUrlFor(withoutLogo, abbreviated: true)),
+      webcardUrlFor(withLogo),
+      webcardUrlFor(withoutLogo),
+    );
+    expect(
+      webcardUrlFor(withLogo, abbreviated: true),
+      webcardUrlFor(withoutLogo, abbreviated: true),
     );
   });
 

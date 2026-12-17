@@ -96,9 +96,11 @@
     };
   }
 
-  /* 목록 카드(91:55 DOM 카드)가 쓰는 값. 프리셋이 없으면 지금까지의 기본 카드 값이다. */
+  /* 목록 카드(91:55 DOM 카드)가 쓰는 값. 프리셋이 없으면 null 이고, 카드는 지금까지의 기본 카드(#16 정본)를 그린다. */
   function forProfile(profile) {
-    var d = resolve(profile);
+    var p = profile || {};
+    if (!p.designPreset && !p.designAccent && !p.designAccent2 && !p.designAlign) return null;
+    var d = resolve(p);
     return {
       preset: d.id,
       background: d.background,

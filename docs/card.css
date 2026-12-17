@@ -1,0 +1,201 @@
+/* DualCard 명함 컴포넌트 — docs/index.html 과 docs/c.html 이 같이 쓴다.
+   값의 정본은 docs/card-identity.json 이다. 앱(app/lib/core/card_identity.dart)도 같은 값이다.
+   명함 비율: 91 × 55 mm. 카드 폭이 바뀌면 글자도 같이 줄어들도록 cqi(컨테이너 폭 1%)를 쓴다. */
+:root{
+  --ci-ink:#101b2d;
+  --ci-muted:#5b6b7c;
+  --ci-line:#d9e1ea;
+  --ci-paper:#ffffff;
+  --ci-surface:#f4f6fa;
+  --ci-accent:#2f6bff;
+  --ci-accent-dark:#1d4ed8;
+  --ci-night:#0b1730;
+  --card-radius:2px;
+  --card-font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+
+.bizcard{
+  position:relative;
+  display:block;
+  width:100%;
+  aspect-ratio:91 / 55;
+  container-type:inline-size;
+  font-family:var(--card-font);
+  color:var(--ci-ink);
+  text-align:left;
+  perspective:1200px;
+  transition:transform .45s ease;
+  transform-style:preserve-3d;
+}
+.bizcard.is-flipped{transform:rotateY(180deg)}
+.bizcard__face{
+  position:absolute;
+  inset:0;
+  display:flex;
+  overflow:hidden;
+  border-radius:var(--card-radius);
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+
+/* ---------- 앞면 ---------- */
+.bizcard__front{
+  flex-direction:column;
+  justify-content:space-between;
+  padding:5.6cqi 6cqi 6cqi;
+  background:var(--ci-paper);
+  border:1px solid #e4e9f0;
+  box-shadow:0 .5cqi 1.6cqi rgba(16,27,45,.14),0 .1cqi .3cqi rgba(16,27,45,.08);
+}
+.bizcard__front::after{
+  content:"";
+  position:absolute;
+  left:0;right:0;bottom:0;
+  height:1.5cqi;
+  background:var(--ci, var(--ci-accent));
+}
+.bizcard__top{display:flex;align-items:center;justify-content:space-between;gap:3cqi}
+.bizcard__ci{display:flex;align-items:center;gap:2.2cqi;min-width:0}
+.bizcard__mark{
+  flex:0 0 auto;
+  display:grid;
+  place-items:center;
+  width:8.6cqi;height:8.6cqi;
+  border-radius:1.3cqi;
+  background:var(--ci, var(--ci-accent));
+  color:#fff;
+  font-size:4.3cqi;
+  font-weight:800;
+  letter-spacing:-.02em;
+}
+.bizcard__wordmark{
+  font-size:2.7cqi;
+  font-weight:700;
+  letter-spacing:.01em;
+  color:var(--ci-ink);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.bizcard__tag{
+  flex:0 0 auto;
+  padding:.9cqi 2.2cqi;
+  border:1px solid var(--ci-line);
+  border-radius:99px;
+  font-size:2.1cqi;
+  font-weight:600;
+  color:var(--ci-muted);
+  white-space:nowrap;
+}
+.bizcard__body{margin-top:auto;padding:3.4cqi 0 0}
+.bizcard__name{
+  margin:0;
+  font-size:6.4cqi;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  line-height:1.12;
+  font-weight:800;
+  letter-spacing:-.025em;
+  color:var(--ci-ink);
+}
+.bizcard__english{
+  margin:.7cqi 0 0;
+  font-size:2.7cqi;
+  font-weight:500;
+  letter-spacing:.02em;
+  color:var(--ci-muted);
+}
+.bizcard__role{
+  margin:1.6cqi 0 0;
+  font-size:2.9cqi;
+  font-weight:700;
+  color:#22324a;
+}
+.bizcard__intro{
+  margin:1cqi 0 0;
+  font-size:2.5cqi;
+  line-height:1.45;
+  color:var(--ci-muted);
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.bizcard__foot{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:1.4cqi 2.6cqi;
+  margin-top:2.8cqi;
+  padding-top:2.4cqi;
+  border-top:1px solid var(--ci-line);
+  font-size:2.35cqi;
+  font-weight:600;
+  color:#334155;
+  letter-spacing:.01em;
+}
+.bizcard__foot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bizcard__foot .bizcard__dot{color:var(--ci, var(--ci-accent));font-weight:800}
+
+/* ---------- 뒷면 ---------- */
+.bizcard__back{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:4cqi;
+  padding:5.4cqi 6cqi;
+  background:#0b1730;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--ci, var(--ci-accent)) 62%,#0b1730) 0%,#0b1730 88%);
+  color:#fff;
+  transform:rotateY(180deg);
+}
+.bizcard__backmain{min-width:0}
+.bizcard__backlabel{
+  font-size:2.1cqi;
+  font-weight:700;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:rgba(255,255,255,.68);
+}
+.bizcard__backorg{
+  margin:.6cqi 0 0;
+  font-size:3.1cqi;
+  font-weight:800;
+  letter-spacing:-.01em;
+  color:#fff;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.bizcard__backname{margin:.4cqi 0 0;font-size:2.5cqi;color:rgba(255,255,255,.82)}
+.bizcard__backurl{
+  margin:2.2cqi 0 0;
+  font-size:2.05cqi;
+  color:rgba(255,255,255,.74);
+  word-break:break-all;
+  line-height:1.4;
+}
+.bizcard__qr{
+  flex:0 0 auto;
+  width:27cqi;
+  padding:1.3cqi;
+  background:#fff;
+  border-radius:1.4cqi;
+}
+.bizcard__qr .qr-slot{width:100%;aspect-ratio:1 / 1;display:grid;place-items:center}
+.bizcard__qr canvas,.bizcard__qr img{width:100%!important;height:auto!important;display:block}
+.bizcard__qr .qr-fallback{font-size:1.7cqi;line-height:1.3;color:var(--ci-ink);text-align:center;padding:0 1cqi}
+
+/* 카드가 링크·버튼 안에 들어갈 때 밑줄·버튼 기본 모양을 지운다 */
+.bizcard-button{
+  display:block;
+  padding:0;
+  border:0;
+  background:none;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+  cursor:pointer;
+}

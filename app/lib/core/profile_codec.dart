@@ -1,11 +1,12 @@
 import 'dart:convert';
 
+import 'card_identity.dart' show brandAccent, brandColorOf;
 import 'card_profile.dart';
-import 'logo_image.dart' show logoThumbMaxDataUrlChars;
 
 /// 웹 명함 페이지의 기준 주소. 링크 형식은 `docs/c.html#<압축 프로필>`이다.
 ///
 /// GitHub Pages(main / docs)로 배포되는 주소라 앱 안에 고정한다.
+/// 웹 편집기와 서명 QR도 같은 주소를 쓴다(`docs/card-identity.json`).
 const String webcardBaseUrl = 'https://jjoljjol.github.io/dualcard/c.html';
 
 /// QR 페이로드 목표 상한(바이트). `spec/webcard-spec.md` §2.
@@ -13,9 +14,9 @@ const int qrBudgetBytes = 300;
 
 /// 짧은 키. `docs/index.html`·`docs/c.html`과 같아야 링크가 서로 호환된다.
 ///
-/// `logoImage`(고른 이미지 원본, 최대 200KB)는 여기에 없다. 링크에 넣으면
-/// QR 페이로드가 넘치므로, 링크에는 [logoThumbMaxDataUrlChars]자 이하인
-/// `logoThumb`(`g`)만 싣는다.
+/// `logoImage`(기기에서 고른 사진 로고, 최대 200KB)는 여기에 없다.
+/// 사진 로고는 링크·QR에 싣지 않는다(`spec/card-design-spec.md` §6).
+/// 링크에 실으면 QR 페이로드(300바이트 목표)를 넘는다.
 const Map<String, String> shortKeys = <String, String>{
   'name': 'n',
   'englishName': 'e',
@@ -27,7 +28,7 @@ const Map<String, String> shortKeys = <String, String>{
   'intro': 'd',
   'sns': 's',
   'logoUrl': 'l',
-  'logoThumb': 'g',
+  'brandColor': 'c',
   // 디자인 값. 웹카드(c.html)와 편집기(index.html)가 같은 키를 읽는다.
   // 프리셋 id·색 2개·정렬은 짧아서 축약 프로필에도 남긴다(spec/design-spec.md).
   'designPreset': 'x',
@@ -43,7 +44,6 @@ const List<String> abbreviatedOmittedFields = <String>[
   'intro',
   'sns',
   'logoUrl',
-  'logoThumb',
   'website',
 ];
 
@@ -58,6 +58,8 @@ String encodeProfileFragment(CardProfile profile, {bool abbreviated = false}) {
   shortKeys.forEach((String field, String key) {
     if (abbreviated && abbreviatedOmittedFields.contains(field)) return;
     final value = profile.value(field);
+    // 기본 CI 색은 링크에 싣지 않는다. 값이 같으면 QR 페이로드만 늘어난다.
+    if (field == 'brandColor' && brandColorOf(value) == brandAccent) return;
     if (value.isNotEmpty) short[key] = value;
   });
   final bytes = utf8.encode(jsonEncode(short));
