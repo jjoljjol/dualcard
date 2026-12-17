@@ -33,34 +33,6 @@ void main() {
     expect(decoded.height, logoMaxEdge ~/ 2);
   });
 
-  test('공유 링크용 미리보기는 700자 이하 data URL이다', () {
-    final prepared = prepareLogo(samplePng());
-    expect(prepared.hasThumb, isTrue);
-    expect(
-      prepared.thumbDataUrl.length,
-      lessThanOrEqualTo(logoThumbMaxDataUrlChars),
-    );
-    final decoded = img.decodeImage(decodeDataUrl(prepared.thumbDataUrl)!)!;
-    expect(decoded.width, lessThanOrEqualTo(logoThumbMaxEdge));
-  });
-
-  test('미리보기를 상한에 맞추지 못해도 로고 보관은 실패하지 않는다', () {
-    // 노이즈가 많은 이미지는 700자 안에 들어가지 않는다. 그때는 링크에 로고만 뺀다.
-    final noisy = img.Image(width: 512, height: 512);
-    for (var y = 0; y < noisy.height; y++) {
-      for (var x = 0; x < noisy.width; x++) {
-        noisy.setPixelRgb(x, y, (x * 7) % 256, (y * 13) % 256, (x * y) % 256);
-      }
-    }
-    final prepared = prepareLogo(img.encodePng(noisy));
-    expect(prepared.imageBytes, lessThanOrEqualTo(logoMaxBytes));
-    expect(
-      prepared.thumbDataUrl.isEmpty ||
-          prepared.thumbDataUrl.length <= logoThumbMaxDataUrlChars,
-      isTrue,
-    );
-  });
-
   test('투명 배경은 흰색으로 채운다', () {
     final transparent = img.Image(width: 300, height: 150, numChannels: 4);
     img.fill(transparent, color: img.ColorRgba8(0, 0, 0, 0));

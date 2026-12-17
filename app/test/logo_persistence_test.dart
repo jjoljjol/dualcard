@@ -13,7 +13,6 @@ void main() {
       'name': '홍길동',
       'org': '(주)예시테크',
       'logoImage': 'data:image/jpeg;base64,AAAA',
-      'logoThumb': 'data:image/png;base64,BBBB',
     },
   );
 
@@ -27,7 +26,6 @@ void main() {
     final restored = ProfileLibrary.tryParse(raw);
     expect(restored, isNotNull);
     expect(restored!.active.logoImage, 'data:image/jpeg;base64,AAAA');
-    expect(restored.active.logoThumb, 'data:image/png;base64,BBBB');
     expect(restored.active.hasLogo, isTrue);
   });
 
@@ -35,7 +33,6 @@ void main() {
     final json = exportBackupJson(<CardProfile>[withLogo], activeId: 'p-logo');
     final imported = importBackupJson(json);
     expect(imported.profiles.single.logoImage, 'data:image/jpeg;base64,AAAA');
-    expect(imported.profiles.single.logoThumb, 'data:image/png;base64,BBBB');
   });
 
   test('로고가 없는 명함은 그대로 동작한다', () {

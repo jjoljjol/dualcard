@@ -6,12 +6,10 @@ import 'package:image/image.dart' as img;
 /// 명함에 넣는 회사 로고 이미지의 크기 규칙.
 ///
 /// 기기에 보관하는 원본은 긴 변 [logoMaxEdge]px·[logoMaxBytes]바이트 이하다.
-/// 공유 링크(QR 포함)에 싣는 미리보기는 [logoThumbMaxDataUrlChars]자 이하로 묶어
-/// QR 페이로드가 넘치지 않게 한다.
+/// 이 이미지는 그 기기의 명함 미리보기·관리에만 쓰고, 공유 웹카드 링크(QR 포함)에는
+/// 넣지 않는다(`spec/card-design-spec.md` §6). 링크에 실으면 QR 페이로드를 넘는다.
 const int logoMaxEdge = 512;
 const int logoMaxBytes = 200 * 1024;
-const int logoThumbMaxEdge = 96;
-const int logoThumbMaxDataUrlChars = 700;
 
 /// 로고 이미지를 쓸 수 없을 때 던진다. `message`는 사용자에게 그대로 보여준다.
 class LogoImageError implements Exception {
@@ -27,21 +25,13 @@ class LogoImageError implements Exception {
 class PreparedLogo {
   const PreparedLogo({
     required this.imageDataUrl,
-    required this.thumbDataUrl,
     required this.imageBytes,
-    required this.thumbBytes,
   });
 
   /// 기기 보관용(긴 변 512px 이하, 200KB 이하).
   final String imageDataUrl;
 
-  /// 공유 링크용 작은 미리보기. 상한에 맞추지 못하면 빈 문자열이다(링크에 로고가 빠짐).
-  final String thumbDataUrl;
-
   final int imageBytes;
-  final int thumbBytes;
-
-  bool get hasThumb => thumbDataUrl.isNotEmpty;
 }
 
 /// 선택한 이미지 파일(바이트) → 명함에 넣을 로고.
@@ -66,15 +56,9 @@ PreparedLogo prepareLogo(Uint8List raw) {
   final main = _resizeLongEdge(flattened, logoMaxEdge);
 
   final imageBytes = _encodeUnderLimit(main, logoMaxBytes);
-  final imageUrl = _dataUrl(imageBytes);
-
-  // 미리보기를 상한 안에 넣지 못해도 실패로 보지 않는다. 링크에 로고만 빠진다.
-  final thumb = _encodeThumb(main);
   return PreparedLogo(
-    imageDataUrl: imageUrl,
-    thumbDataUrl: thumb?.dataUrl ?? '',
+    imageDataUrl: _dataUrl(imageBytes),
     imageBytes: imageBytes.length,
-    thumbBytes: thumb?.bytes.length ?? 0,
   );
 }
 
@@ -117,30 +101,6 @@ Uint8List _encodeUnderLimit(img.Image source, int limit) {
     if (bytes.length <= limit) return bytes;
   }
   throw const LogoImageError('로고 이미지를 200KB 이하로 줄이지 못했습니다. 더 단순한 이미지를 써주세요.');
-}
-
-/// 공유 링크에 실을 작은 미리보기.
-///
-/// 한 가지 색이 많은 CI 로고는 PNG가 작다. PNG가 상한을 넘으면 JPEG로 낮쳐 본다.
-/// 상한([logoThumbMaxDataUrlChars])을 지키지 못하면 null을 돌린다. 링크에 로고를
-/// 넣지 않을 뿐, 명함 자체는 그대로 저장된다.
-({Uint8List bytes, String dataUrl})? _encodeThumb(img.Image source) {
-  for (final int edge in <int>[logoThumbMaxEdge, 72, 56, 40, 32, 24]) {
-    final smaller = _resizeLongEdge(source, edge);
-    final pngBytes = img.encodePng(smaller);
-    final png = _dataUrl(pngBytes, mime: 'png');
-    if (png.length <= logoThumbMaxDataUrlChars) {
-      return (bytes: pngBytes, dataUrl: png);
-    }
-    for (final int quality in <int>[55, 45, 35, 25]) {
-      final jpgBytes = img.encodeJpg(smaller, quality: quality);
-      final jpg = _dataUrl(jpgBytes);
-      if (jpg.length <= logoThumbMaxDataUrlChars) {
-        return (bytes: jpgBytes, dataUrl: jpg);
-      }
-    }
-  }
-  return null;
 }
 
 String _dataUrl(Uint8List bytes, {String mime = 'jpeg'}) =>

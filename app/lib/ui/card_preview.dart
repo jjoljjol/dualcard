@@ -21,11 +21,9 @@ class LogoBytesCache {
 
   /// 카드에 그릴 로고 바이트. 로고가 없으면 null.
   ///
-  /// 링크에 싣는 작은 미리보기(`logoThumb`)를 먼저 쓰고, 없으면 기기 보관본을 쓴다.
+  /// 기기에 보관한 사진 로고(`logoImage`). 사진 로고는 링크에 싣지 않는다.
   static Uint8List? bytesFor(CardProfile profile) {
-    final dataUrl = profile.logoThumb.isNotEmpty
-        ? profile.logoThumb
-        : profile.logoImage;
+    final dataUrl = profile.logoImage;
     if (dataUrl.isEmpty) return null;
     final cached = _cache[dataUrl];
     if (cached != null) {
@@ -229,7 +227,7 @@ class EmptyCardsNotice extends StatelessWidget {
       ),
       child: Column(
         children: <Widget>[
-          const Icon(Icons.badge_outlined, color: CardStyle.muted),
+          Icon(Icons.badge_outlined, color: CardStyle.muted),
           const SizedBox(height: 8),
           Text('아직 명함이 없습니다.', style: theme.textTheme.titleSmall),
           const SizedBox(height: 4),

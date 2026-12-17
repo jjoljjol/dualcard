@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 
+import 'card_identity.dart';
 import 'card_profile.dart';
 
 /// 명함 디자인 프리셋 하나.
@@ -166,12 +167,36 @@ class DesignPresets {
   static DesignPreset? byId(String id) => _byId[id];
 
   /// 프로필에 저장된 디자인(프리셋·강조색 2개·정렬)을 적용한 값.
+  ///
+  /// 디자인 값을 저장하지 않은 명함은 `card-identity` 정본의 기본 카드 값
+  /// (`spec/card-design-spec.md`)을 그대로 쓴다. 회사 대표색(`brandColor`)이
+  /// 있으면 그 색을 강조색으로 쓴다(§4).
   static DesignPreset forProfile(CardProfile profile) {
-    final DesignPreset base =
-        _byId[profile.value('designPreset')] ?? _byId['minimal'] ?? fallback;
+    final String presetId = profile.value('designPreset');
     final String accent = profile.value('designAccent');
     final String accent2 = profile.value('designAccent2');
     final String align = profile.value('designAlign');
+    final bool hasDesign = presetId.isNotEmpty ||
+        accent.isNotEmpty ||
+        accent2.isNotEmpty ||
+        align.isNotEmpty;
+    if (!hasDesign) {
+      return DesignPreset(
+        id: 'minimal',
+        name: '미니멀',
+        background: brandPaper,
+        ink: brandInk,
+        muted: brandMuted,
+        accent: brandColorOf(profile.brandColor),
+        accent2: brandSurface,
+        font: 'sans',
+        align: 'left',
+        paddingMm: 9,
+        motif: 'rule',
+      );
+    }
+    final DesignPreset base =
+        _byId[presetId] ?? _byId['minimal'] ?? fallback;
     return base.copyWith(
       accent: _validHex(accent) ? accent : null,
       accent2: _validHex(accent2) ? accent2 : null,
