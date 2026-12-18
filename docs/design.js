@@ -30,6 +30,8 @@
 
   /* ---------- 값 유틸 ---------- */
 
+  function text(v) { return String(v == null ? '' : v).trim(); }
+  function hasName(p) { return text(p && p.name).length > 0; }
   function px(mmValue) { return (mmValue * (CARD.dpi || 300)) / 25.4; }
   function hex(v) { return /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v).toUpperCase() : ''; }
   function toRgb(h) {
@@ -216,6 +218,45 @@
     return lines;
   }
 
+  /* 직함·소속. 한 줄에 들어가면 한 줄로 적고, 직함이 길면 직함과 소속을 두 줄로 나눠
+     소속이 잘려 사라지지 않게 한다. 줄 수가 늘어난 만큼 다음에 올 내용의 y를 돌려준다. */
+  function drawRoleBlock(c, p, ax, top, o) {
+    var title = text(p.title);
+    var org = text(p.org);
+    if (!title && !org) return top;
+    var family = o.family, color = o.color, align = o.align, maxW = o.maxW;
+    var weight = o.weight || '600';
+    var lineFactor = o.lineFactor || 1.15;
+    var combined = title && org ? title + ' · ' + org : (title || org);
+    var fit = fitSize(c, combined, weight, family, o.maxPx, o.minPx, maxW);
+    if (!fit.clipped) {
+      drawText(c, combined, ax, top + fit.size * 0.82, {
+        size: fit.size, weight: weight, family: family, color: color, align: align,
+        maxW: maxW, label: o.label,
+      });
+      return top + fit.size * lineFactor;
+    }
+    var lines = [];
+    if (title) {
+      var ft = fitSize(c, title, weight, family, o.maxPx, o.minPx, maxW);
+      lines.push({ value: title, size: ft.size, label: '직함' });
+    }
+    if (org) {
+      var fo = fitSize(c, org, weight, family, o.maxPx, o.minPx, maxW);
+      lines.push({ value: org, size: fo.size, label: '소속' });
+    }
+    var y = top;
+    lines.forEach(function (line, i) {
+      if (i) y += px(0.5);
+      drawText(c, line.value, ax, y + line.size * 0.82, {
+        size: line.size, weight: weight, family: family, color: color, align: align,
+        maxW: maxW, label: line.label,
+      });
+      y += line.size * lineFactor;
+    });
+    return y;
+  }
+
   /* ---------- 모티프(프리셋 모양) ---------- */
 
   function drawMotif(c, trim, d, side, p) {
@@ -342,12 +383,12 @@
       }) * 1.1;
     }
 
-    var role = [p.title, p.org].filter(Boolean).join(' · ');
-    if (role) {
+    if (text(p.title) || text(p.org)) {
       top += px(1.2);
-      top += drawText(c, role, ax, top + px(2.4), {
-        size: px(3.2), weight: '600', family: family, color: d.ink, align: tx, maxW: inner.w, label: '직함·소속',
-      }) * 1.1;
+      top = drawRoleBlock(c, p, ax, top, {
+        family: family, color: d.ink, align: tx, maxW: inner.w, weight: '600',
+        maxPx: px(3.2), minPx: px(2.4), lineFactor: 1.12, label: '직함·소속',
+      });
     }
 
     if (p.intro) {
@@ -431,7 +472,6 @@
 
     var top = inner.y;
     var name = p.name || '이름 없음';
-    var role = [p.title, p.org].filter(Boolean).join(' · ');
 
     var fit = fitSize(c, name, '800', family, px(6.2), px(3.6), textW);
     if (fit.clipped) noteIssue('이름');
@@ -442,10 +482,11 @@
     c.fillText(name, ax, top + fit.size * 0.82);
     top += fit.size * 1.16;
 
-    if (role) {
-      top += drawText(c, role, ax, top + px(2.4), {
-        size: px(3.1), weight: '600', family: family, color: d.accent, align: tx, maxW: textW, label: '직함·소속',
-      }) * 1.2;
+    if (text(p.title) || text(p.org)) {
+      top = drawRoleBlock(c, p, ax, top, {
+        family: family, color: d.accent, align: tx, maxW: textW, weight: '600',
+        maxPx: px(3.1), minPx: px(2.3), lineFactor: 1.2, label: '직함·소속',
+      });
     }
     top += px(2);
 
@@ -575,7 +616,7 @@
     if (accentContrast < 3) issues.push('강조색 대비 ' + accentContrast.toFixed(1) + ':1');
     if (lastLogoDpi && lastLogoDpi < 150) issues.push('로고 해상도 약 ' + lastLogoDpi + 'dpi');
     if (lastIssues.length) issues.push(lastIssues.join('·') + ' 잘림 위험');
-    if (!p.name) issues.push('이름 없음');
+    if (!hasName(p)) issues.push('이름을 입력해 주세요');
     return {
       ok: issues.length === 0,
       text: issues.length
@@ -668,6 +709,10 @@
 
   function exportPng() {
     var p = profile();
+    if (!hasName(p)) {
+      setStatus('이름을 입력해 주세요 — 이름을 입력하면 PNG로 저장할 수 있어요.', true);
+      return;
+    }
     var d = resolve(p);
     var canvas = document.createElement('canvas');
     drawCard(canvas, p, d, state.side, { bleed: false, guides: false });
@@ -681,6 +726,10 @@
 
   function exportPdf() {
     var p = profile();
+    if (!hasName(p)) {
+      setStatus('이름을 입력해 주세요 — 이름을 입력하면 PDF로 저장할 수 있어요.', true);
+      return;
+    }
     var d = resolve(p);
     var pages = [];
     ['front', 'back'].forEach(function (side) {
@@ -751,10 +800,32 @@
     drawCard(ui.canvas, p, d, state.side, { guides: state.guides, bleed: true });
     var g = guard(p, d);
     setStatus(g.text, !g.ok);
+    var named = hasName(p);
     ui.cap.textContent = (state.side === 'back' ? '뒷면' : '앞면') + ' · ' + d.name +
       ' · 91×55mm' + (state.guides ? ' · 파란 점선=재단, 빨간 점선=안전 여백 4mm' : '');
+    if (ui.png) {
+      ui.png.textContent = (state.side === 'back' ? '뒷면' : '앞면') + ' PNG 저장';
+      ui.png.disabled = !named;
+    }
+    if (ui.pdf) ui.pdf.disabled = !named;
     syncChips();
     syncColors(d);
+  }
+
+  /* 프로필을 전환하거나 편집기 필드를 바꾸면, 별도로 「디자인 만들기」를 누르지 않아도
+     그 프로필의 디자인 값으로 맞추고 캔버스를 다시 그린다. */
+  function syncFromProfile() {
+    var p = profile();
+    state.preset = p.designPreset || '';
+    state.accent = p.designAccent || '';
+    state.accent2 = p.designAccent2 || '';
+    state.align = p.designAlign || '';
+  }
+
+  function refresh() {
+    if (!ui.canvas) return;
+    syncFromProfile();
+    render();
   }
 
   function save(fields) {
@@ -789,11 +860,11 @@
       '</div>',
       '<p class="design-guard" id="designGuard" role="status"></p>',
       '<div class="row">',
-      '<button type="button" id="designPng">PNG 저장 (1075×650)</button>',
+      '<button type="button" id="designPng" title="지금 보고 있는 면을 1075×650px PNG로 저장">앞면 PNG 저장</button>',
       '<button type="button" id="designPdf">인쇄용 PDF 저장 (앞·뒤)</button>',
       '</div>',
       '<p class="design-print">인쇄할 때는 이 파일을 인쇄소에 주세요. 실제 색·재단 결과는 인쇄소에 확인하세요.</p>',
-      '<p class="hint">PNG는 재단선 없는 91×55mm(300dpi, 1075×650px)이고, PDF는 재단 여백 3mm를 더한 97×61mm 두 페이지(앞·뒤)입니다. 안내선은 화면에만 보이고 저장 파일에는 들어가지 않습니다. PNG·PDF는 이 브라우저에서만 만들어지고 어디에도 올라가지 않습니다.</p>',
+      '<p class="hint">PNG는 지금 보고 있는 면을 재단선 없는 91×55mm(300dpi, 1075×650px)로 저장하고, PDF는 재단 여백 3mm를 더한 97×61mm 두 페이지(앞·뒤)입니다. 안내선은 화면에만 보이고 저장 파일에는 들어가지 않습니다. PNG·PDF는 이 브라우저에서만 만들어지고 어디에도 올라가지 않습니다.</p>',
     ].join('');
 
     ui.chips = document.getElementById('designChips');
@@ -804,6 +875,8 @@
     ui.accent2 = document.getElementById('designAccent2');
     ui.align = document.getElementById('designAlign');
     ui.side = document.getElementById('designSide');
+    ui.png = document.getElementById('designPng');
+    ui.pdf = document.getElementById('designPdf');
 
     presets.forEach(function (p) {
       var chip = document.createElement('button');
@@ -848,16 +921,14 @@
   }
 
   function init() {
-    state.preset = profile().designPreset || '';
-    state.accent = profile().designAccent || '';
-    state.accent2 = profile().designAccent2 || '';
-    state.align = profile().designAlign || '';
+    syncFromProfile();
     state.side = 'front';
     if (buildUi()) render();
     window.addEventListener('resize', scheduleRender);
   }
 
   window.DualCardDesignStyles = { forProfile: forProfile, presets: function () { return presets; } };
+  window.DualCardDesign = { refresh: refresh };
 
   function start() {
     loadPresets().then(function () {
