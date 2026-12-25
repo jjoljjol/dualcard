@@ -156,6 +156,9 @@ class LibraryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Android 15·16 edge-to-edge: 시스템 내비게이션 바 뒤까지 그려지므로
+    // 목록 아래 여백에 내비게이션 바 인셋을 더한다.
+    final double bottomInset = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       appBar: AppBar(
         title: const Text(appDisplayName),
@@ -173,7 +176,7 @@ class LibraryPage extends StatelessWidget {
         label: const Text('명함 추가'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 96 + bottomInset),
         children: <Widget>[
           const NoticeBox(
             text:

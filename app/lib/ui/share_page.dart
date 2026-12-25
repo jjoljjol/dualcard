@@ -170,9 +170,11 @@ class _QrTab extends StatelessWidget {
     final bytes = utf8Length(url);
     final overBudget = bytes > qrBudgetBytes;
     final tooLongForQr = bytes > _qrMaxPayloadBytes;
+    // Android 15·16 edge-to-edge: 목록 아래 여백에 내비게이션 바 인셋을 더한다.
+    final double bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 40 + bottomInset),
       children: <Widget>[
         const NoticeBox(
           tone: NoticeTone.warn,
@@ -315,9 +317,11 @@ class _SignatureTab extends StatelessWidget {
     final overQrBudget = utf8Length(cardLink) > qrBudgetBytes;
     final bytes = signatureBytes(html);
     final over = isSignatureOverBudget(html);
+    // Android 15·16 edge-to-edge: 목록 아래 여백에 내비게이션 바 인셋을 더한다.
+    final double bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 40 + bottomInset),
       children: <Widget>[
         NoticeBox(
           tone: over ? NoticeTone.danger : NoticeTone.info,
@@ -331,7 +335,7 @@ class _SignatureTab extends StatelessWidget {
           text:
               'QR은 공개 이미지 주소(api.qrserver.com)에서 불러옵니다. 메일이 이미지를 막으면 '
               'QR 대신 「명함 열기」 링크를 쓰세요. QR이 들어간 링크도 메일에 함께 답니다.'
-              '${overQrBudget ? ' 이 링크는 300바이트를 넘습니다. QR은 그대로 스캔되지만, 인쇄용은 「웹카드」 탭의 축약 링크를 쓰세요.' : ''}',
+              '${overQrBudget ? ' 이 링크는 300바이트를 넘습니다. QR은 그대로 스캔되지만, 인쇄용은 「QR 링크」 탭의 축약 링크를 쓰세요.' : ''}',
         ),
         const SizedBox(height: 14),
         ByteMeter(

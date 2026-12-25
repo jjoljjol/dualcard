@@ -82,11 +82,13 @@ class _BackupPageState extends State<BackupPage> {
       widget.library.profiles,
       activeId: widget.library.activeId,
     );
+    // Android 15·16 edge-to-edge: 목록 아래 여백에 내비게이션 바 인셋을 더한다.
+    final double bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
       appBar: AppBar(title: const Text('JSON 내보내기 · 가져오기')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 40 + bottomInset),
         children: <Widget>[
           const NoticeBox(
             text: 'v0는 서버 동기화가 없습니다. 내보낸 JSON을 다른 기기로 옮겨 붙여넣으면 명함이 복사됩니다.',

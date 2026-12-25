@@ -218,6 +218,8 @@ class _EditPageState extends State<EditPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Android 15·16 edge-to-edge: 목록 아래 여백에 내비게이션 바 인셋을 더한다.
+    final double bottomInset = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.isNew ? '명함 만들기' : '명함 편집'),
@@ -232,7 +234,7 @@ class _EditPageState extends State<EditPage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 40 + bottomInset),
         children: <Widget>[
           const NoticeBox(text: '이름만 필수입니다. 나머지 칸은 비워두면 서명·QR·연락처 파일에서 빠집니다.'),
           const SizedBox(height: 8),
