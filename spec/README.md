@@ -5,6 +5,7 @@
 | [card-design-spec.md](card-design-spec.md) | 명함(91×55mm)·회사 CI·QR 카드와 값의 정본 |
 | [signature-spec.md](signature-spec.md) | 이메일 서명 HTML·QR·복사 방식 |
 | [webcard-spec.md](webcard-spec.md) | 공개 웹 명함 링크·QR·vCard |
+| [release-notes.md](release-notes.md) | 버전별 Play 콘솔 「새로운 기능」 문구 |
 
 ## 값이 어긋나지 않았는지 확인
 

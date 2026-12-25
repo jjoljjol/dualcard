@@ -244,6 +244,8 @@ class _DesignPageState extends State<DesignPage> {
     final theme = Theme.of(context);
     final design = _design;
     final bool back = _side == 'back';
+    // Android 15·16 edge-to-edge: 목록 아래 여백에 내비게이션 바 인셋을 더한다.
+    final double bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
       appBar: AppBar(
@@ -256,7 +258,7 @@ class _DesignPageState extends State<DesignPage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 40 + bottomInset),
         children: <Widget>[
           const NoticeBox(
             text:
