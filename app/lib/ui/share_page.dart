@@ -313,7 +313,7 @@ class _SignatureTab extends StatelessWidget {
     final theme = Theme.of(context);
     final html = buildSignatureHtml(profile);
     final cardLink = webcardUrlFor(profile);
-    final qrImageUrl = signatureQrImageUrl(cardLink);
+    final tooLongForQr = utf8Length(cardLink) > _qrMaxPayloadBytes;
     final overQrBudget = utf8Length(cardLink) > qrBudgetBytes;
     final bytes = signatureBytes(html);
     final over = isSignatureOverBudget(html);
@@ -333,7 +333,8 @@ class _SignatureTab extends StatelessWidget {
         NoticeBox(
           tone: NoticeTone.warn,
           text:
-              'QR은 공개 이미지 주소(api.qrserver.com)에서 불러옵니다. 메일이 이미지를 막으면 '
+              '메일 서명에 들어가는 QR 이미지는 공개 주소(api.qrserver.com)에서 불러옵니다. '
+              '이 화면의 미리보기는 휴대폰에서 직접 그립니다. 메일이 이미지를 막으면 '
               'QR 대신 「명함 열기」 링크를 쓰세요. QR이 들어간 링크도 메일에 함께 답니다.'
               '${overQrBudget ? ' 이 링크는 300바이트를 넘습니다. QR은 그대로 스캔되지만, 인쇄용은 「QR 링크」 탭의 축약 링크를 쓰세요.' : ''}',
         ),
@@ -380,18 +381,26 @@ class _SignatureTab extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                // 서명에 실제로 들어가는 QR 미리보기. 네트워크가 막히면 이유를 보여준다.
-                Image.network(
-                  qrImageUrl,
-                  width: signatureQrDisplayPx.toDouble(),
-                  height: signatureQrDisplayPx.toDouble(),
-                  errorBuilder: (_, _, _) => Text(
-                    'QR 이미지를 불러오지 못했습니다. 서명에는 링크만 들어갑니다.',
+                // 서명에 실제로 들어가는 QR 미리보기. 「QR 링크」 탭과 같이 휴대폰에서
+                // 직접 그린다(앱은 INTERNET 권한이 없어 네트워크 이미지를 불러올 수 없다).
+                // 서명 메일에 들어가는 QR은 받는 사람의 메일 클라이언트가 공개 주소에서
+                // 불러온다.
+                if (tooLongForQr)
+                  Text(
+                    '링크가 너무 길어 QR을 만들 수 없습니다. 서명에는 링크만 들어갑니다.\n'
+                    '「QR 링크」 탭에서 축약 프로필을 쓰거나 링크를 복사해 보내세요.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.error,
                     ),
+                  )
+                else
+                  QrImageView(
+                    data: cardLink,
+                    size: signatureQrDisplayPx.toDouble(),
+                    backgroundColor: Colors.white,
+                    errorCorrectionLevel: QrErrorCorrectLevel.M,
+                    semanticsLabel: '웹 명함 QR 코드',
                   ),
-                ),
               ],
             ),
           ),
